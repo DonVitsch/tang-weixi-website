@@ -126,6 +126,7 @@
       readingTime: 1,
       rtManual: false,   // 用户有没有手动改过阅读时间；没改过就一直自动算
       words: 0,
+      wordGoal: 0,       // 字数目标（0 = 不设目标）
       pinned: false,
       status: 'draft',
       hidden: false,
@@ -209,6 +210,7 @@
     $('dateInput').value = a.date || TW.today();
     $('rtInput').value = a.readingTime || 1;
     $('pinInput').checked = !!a.pinned;
+    $('goalInput').value = a.wordGoal || '';
     setCover(a.cover || '');
     renderTags();
 
@@ -367,6 +369,30 @@
     $('statRead').textContent = '约 ' + rt + ' 分钟';
     $('statImgs').textContent = imgs + ' 张图';
 
+    // 字数目标 / 写作进度
+    const goal = parseInt($('goalInput').value, 10) || 0;
+    const bar = $('goalProgress');
+    if (goal > 0) {
+      const rawPct = Math.round((words / goal) * 100);
+      const pct = Math.min(100, rawPct);
+      const done = words >= goal;
+      bar.hidden = false;
+      bar.classList.toggle('is-done', done);
+      bar.innerHTML =
+        '<span class="goal-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '">' +
+          '<span class="goal-fill" style="width:' + pct + '%"></span>' +
+        '</span>' +
+        '<span class="goal-text">' +
+          (done
+            ? ('✓ 已达成 ' + words + ' / ' + goal)
+            : (words + ' / ' + goal + ' · ' + rawPct + '%')) +
+        '</span>';
+    } else {
+      bar.hidden = true;
+      bar.classList.remove('is-done');
+      bar.innerHTML = '';
+    }
+
     // 用户没手动改过阅读时间的话，输入框跟着正文实时变
     const a = current();
     if (a && !a.rtManual) $('rtInput').value = rt;
@@ -385,6 +411,7 @@
     a.date = $('dateInput').value || TW.today();
     a.pinned = $('pinInput').checked;
     a.words = s.words;
+    a.wordGoal = parseInt($('goalInput').value, 10) || 0;
 
     // 摘要：没填就自动从正文开头提取
     const typed = $('summaryInput').value.trim();
@@ -984,6 +1011,19 @@
       $('rtInput').value = s.rt;
       markDirty();
       toast('已按 ' + s.words + ' 字重新计算：约 ' + s.rt + ' 分钟');
+    });
+
+    // 字数目标：改数字就刷新进度条，并标记未保存
+    $('goalInput').addEventListener('input', () => {
+      updateStats();
+      markDirty();
+    });
+    $('goalInput').addEventListener('change', () => {
+      // 去掉前导零、负数
+      const v = Math.max(0, parseInt($('goalInput').value, 10) || 0);
+      $('goalInput').value = v || '';
+      updateStats();
+      markDirty();
     });
 
     $('publishBtn').addEventListener('click', async () => {

@@ -19,85 +19,140 @@ window.ARTICLES = [
     "externalUrl": ""
   },
   {
-    "id": "p20260727-gudpa",
-    "title": "唉最近老想写公众号了",
-    "summary": "可是小心心太少了。浏览量太少了。好想痛骂🤬一番 classmates 啊。唉算了。快一个月没在学校了。真爽。",
-    "cover": "uploads/cover-gongzhonghao.jpg",
-    "tags": [],
-    "date": "2026-07-27",
-    "updated": "2026-07-27",
-    "readingTime": 1,
+    "id": "p20260828-crmt1",
+    "title": "Clash Remote：从懒得开后台，到一个专用按钮",
+    "summary": "家里两台路由器，每天切节点、换订阅、开关 TUN。我用 vibe coding 做了个 macOS 小软件，把 OpenClash 和猫猫收进同一个遥控里。",
+    "cover": "uploads/cover-clash-remote.png",
+    "tags": [
+      "技术",
+      "工具"
+    ],
+    "date": "2026-08-28",
+    "updated": "2026-08-28",
+    "readingTime": 4,
     "rtManual": false,
-    "words": 36,
+    "words": 1437,
     "pinned": false,
     "status": "published",
     "hidden": false,
-    "externalUrl": ""
+    "externalUrl": "",
+    "wordGoal": 0
+  },
+  {
+    "id": "p20260727-gudpa",
+    "title": "唉最近老想写公众号了",
+    "summary": "可是小心心太少了。浏览量太少了。",
+    "cover": "uploads/cover-gongzhonghao.jpg",
+    "tags": [
+      "随笔"
+    ],
+    "date": "2026-07-27",
+    "updated": "2026-08-28",
+    "readingTime": 1,
+    "rtManual": false,
+    "words": 14,
+    "pinned": false,
+    "status": "published",
+    "hidden": false,
+    "externalUrl": "",
+    "wordGoal": 0
   },
   {
     "id": "p20260727-yqc4e",
     "title": "肥八分钱",
-    "summary": "把酒流逝",
+    "summary": "7/27",
     "cover": "uploads/cover-feiba.jpg",
-    "tags": [],
+    "tags": [
+      "奇艺搞笑"
+    ],
     "date": "2026-07-27",
-    "updated": "2026-07-28",
+    "updated": "2026-08-28",
     "readingTime": 1,
     "rtManual": false,
     "words": 0,
     "pinned": false,
     "status": "published",
     "hidden": false,
-    "externalUrl": ""
-  },
-  {
-    "id": "p20260727-uvqps",
-    "title": "LyriAM",
-    "summary": "基于 Swift 的 MacOS 歌词灵动岛 APP",
-    "cover": "uploads/cover-lyriam.jpg",
-    "tags": [
-      "技术"
-    ],
-    "date": "2026-07-27",
-    "updated": "2026-07-27",
-    "readingTime": 1,
-    "rtManual": false,
-    "words": 58,
-    "pinned": false,
-    "status": "published",
-    "hidden": false,
-    "externalUrl": ""
+    "externalUrl": "",
+    "wordGoal": 0
   },
   {
     "id": "p20260727-a8y0g",
     "title": "谁想到给轮胎充气的？",
     "summary": "汽车被发明的时候一定是实心的轮胎。像那个捣蛋猪的木轮子。谁是第一个给轮胎打上气的？天才。",
     "cover": "uploads/cover-tire.jpg",
-    "tags": [],
+    "tags": [
+      "随笔"
+    ],
     "date": "2026-07-27",
-    "updated": "2026-07-27",
+    "updated": "2026-08-28",
     "readingTime": 1,
     "rtManual": false,
     "words": 40,
     "pinned": false,
     "status": "published",
     "hidden": false,
-    "externalUrl": ""
+    "externalUrl": "",
+    "wordGoal": 0
   },
   {
-    "id": "p20260726-nhjx4",
-    "title": "我的考试自测网页",
-    "summary": "期末刷题啊啊啊啊",
-    "cover": "uploads/cover-exam.jpg",
-    "tags": [],
-    "date": "2026-07-26",
-    "updated": "2026-07-27",
-    "readingTime": 1,
+    "id": "p20260828-lyria",
+    "title": "Lyriam：从听歌看不见词，到屏幕顶上的灵动岛",
+    "summary": "电脑开着 Apple Music，词在一个我不想打开的窗口里。我用 vibe coding 做了个贴在刘海上的歌词岛。",
+    "cover": "uploads/cover-lyriam.png",
+    "tags": [
+      "技术",
+      "工具"
+    ],
+    "date": "2026-06-24",
+    "updated": "2026-06-24",
+    "readingTime": 3,
     "rtManual": false,
-    "words": 8,
+    "words": 1117,
     "pinned": false,
     "status": "published",
+    "hidden": false,
     "externalUrl": "",
-    "hidden": false
+    "wordGoal": 0
+  },
+  {
+    "id": "p20260828-mdhub",
+    "title": "ModelHub：从三个网页来回切，到手机上三个按钮",
+    "summary": "课设要交 Android 作业。我把 OpenRouter、Ollama 和 Windows 上的 ComfyUI 收进同一个聊天界面。它能跑通，但只是实训，不是给大规模用的产品。",
+    "cover": "uploads/cover-modelhub.png",
+    "tags": [
+      "技术",
+      "教程"
+    ],
+    "date": "2026-06-23",
+    "updated": "2026-06-23",
+    "readingTime": 3,
+    "rtManual": false,
+    "words": 1056,
+    "pinned": false,
+    "status": "published",
+    "hidden": false,
+    "externalUrl": "",
+    "wordGoal": 0
+  },
+  {
+    "id": "p20260828-examk",
+    "title": "考试自测：从对着讲义翻页，到做成了刷题页",
+    "summary": "期末桌上摊着几份 PDF 和 Word。我把这几门课的题收进一个静态网页，错的留下，对的过去。",
+    "cover": "uploads/cover-exam.jpg",
+    "tags": [
+      "技术",
+      "工具"
+    ],
+    "date": "2026-06-06",
+    "updated": "2026-06-06",
+    "readingTime": 3,
+    "rtManual": false,
+    "words": 1162,
+    "pinned": false,
+    "status": "published",
+    "hidden": false,
+    "externalUrl": "",
+    "wordGoal": 0
   }
 ];

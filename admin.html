@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>写文章 · 唐维西的网站</title>
-<link rel="icon" href="assets/favicon.svg?v=571fec7976" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=571fec7976">
-<link rel="manifest" href="site.webmanifest?v=571fec7976">
-<link rel="stylesheet" href="assets/style.css?v=571fec7976">
-<link rel="stylesheet" href="assets/admin.css?v=571fec7976">
+<link rel="icon" href="assets/favicon.svg?v=3be21ba0ba" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=3be21ba0ba">
+<link rel="manifest" href="site.webmanifest?v=3be21ba0ba">
+<link rel="stylesheet" href="assets/style.css?v=3be21ba0ba">
+<link rel="stylesheet" href="assets/admin.css?v=3be21ba0ba">
 </head>
 <body class="admin" data-theme="light">
 
@@ -121,8 +121,13 @@
       <span id="statWords">0 字</span>
       <span id="statRead">约 1 分钟</span>
       <span id="statImgs">0 张图</span>
+      <span class="goal-wrap" title="设置本篇字数目标，0 或不填表示不设目标">
+        <span>目标</span>
+        <input type="number" id="goalInput" min="0" step="100" placeholder="字数" inputmode="numeric">
+      </span>
+      <span class="goal-progress" id="goalProgress" hidden></span>
       <span class="hint">
-        输入 <kbd>/</kbd> 唤出菜单 · 选中文字出格式条 · 改动会先暂存，点「保存」或 <kbd>⌘</kbd><kbd>S</kbd> 才会更新到网站
+        输入 <kbd>/</kbd> 唤出菜单 · 选中文字出格式条 · <kbd>⌘</kbd><kbd>Z</kbd> 撤销 · 改动会先暂存，点「保存」或 <kbd>⌘</kbd><kbd>S</kbd> 才会更新到网站
       </span>
     </div>
   </div>
@@ -130,8 +135,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/common.js?v=571fec7976"></script>
-<script src="assets/editor.js?v=571fec7976"></script>
-<script src="assets/admin.js?v=571fec7976"></script>
+<script src="assets/common.js?v=3be21ba0ba"></script>
+<script src="assets/editor.js?v=3be21ba0ba"></script>
+<script src="assets/admin.js?v=3be21ba0ba"></script>
 </body>
 </html>

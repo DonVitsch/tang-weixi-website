@@ -5,7 +5,7 @@
   <link>https://donvitsch.blog</link>
   <description>随笔，拾人牙慧罢了</description>
   <language>zh-cn</language>
-  <lastBuildDate>Tue, 28 Jul 2026 00:00:00 GMT</lastBuildDate>
+  <lastBuildDate>Fri, 28 Aug 2026 00:00:00 GMT</lastBuildDate>
   <atom:link href="https://donvitsch.blog/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
     <title>我出生了</title>
@@ -16,28 +16,83 @@
     <content:encoded><![CDATA[<b>中午到晚上头12点，Claude 出现支付漏洞，可以绕过支付获取 max 20x 订阅。</b><div><span style="font-size: 1.0625rem; letter-spacing: 0px;">有人做了支付油猴脚本，群主发了100个账号出来。</span></div><div>本网站是我用很多账号接力做成的，</div><div>主要模型是： Opus5 &amp; Fable 5</div><div>时间第二天上午10:00，还有人的账号可以使用。</div><figure><img src="https://donvitsch.blog/uploads/20260728-image-1eeglj.png" alt="" style="max-width: 200%; height: auto;" data-original-width="200%"></figure>]]></content:encoded>
   </item>
   <item>
+    <title>Clash Remote：从懒得开后台，到一个专用按钮</title>
+    <link>https://donvitsch.blog/article.html?id=p20260828-crmt1</link>
+    <guid isPermaLink="false">p20260828-crmt1</guid>
+    <pubDate>Fri, 28 Aug 2026 00:00:00 GMT</pubDate>
+    <description><![CDATA[家里两台路由器，每天切节点、换订阅、开关 TUN。我用 vibe coding 做了个 macOS 小软件，把 OpenClash 和猫猫收进同一个遥控里。]]></description>
+    <content:encoded><![CDATA[<p>家里两台会用到clash插件的设备。</p>
+<p>一台是 OpenWrt 主路由，装着 OpenClash。另一台是中兴随身 WiFi，UFI-TOOLS 上跑着「猫猫」。</p>
+<p>平时想干的事其实很无聊：换订阅、切节点、切规则/全局/直连、开一下 TUN。每一件都要打开网页，等 LuCI 转圈，或者打开 2333 端口那个插件面板，点进去再点进去。</p>
+<p>出门前把随身 WiFi 从规则切到直连，回到家又要切回去。订阅到期了，两台设备各贴一次链接。节点卡了，还得打开 Clash 面板找那一长串名字。</p>
+<p>我不是网管。我只是不想为这点事开三个网页。</p>
+<div class="callout"><span class="callout-emoji">📌</span><div class="callout-body">面向的场景很具体：局域网里有一两台 Clash 设备，需要一个本机 App，点一下就能改订阅、节点和模式。不是再做一个 Yacd，也不是再做一个路由器后台。</div></div>
+<h2>痛点不是「不会配」，是「配过之后还要天天点」</h2>
+<p>OpenClash 的 LuCI 很全。猫猫的插件也很全。全的代价是：你每次只想按一个开关，却要穿过一整座后台。</p>
+<ul>
+<li>主路由在 192.168.10.x，随身 WiFi 在 192.168.0.x，浏览器收藏夹要记两套地址</li>
+<li>OpenClash 用 UCI / LuCI，猫猫用 Clash API 加 UFI 签名，接口完全不是一路货</li>
+<li>本机如果开着 FlClash 之类的系统代理，访问路由器局域网地址会被拐走，curl 都超时</li>
+<li>GLOBAL 里常常只看到一个「其它地区」，香港新加坡全埋在测速组里</li>
+</ul>
+<p>所以我想要的东西很窄：一个 macOS 小软件，记住登录过的设备，点下去就能改 Clash 相关设置。别的都不要。</p>
+<h2>Vibe coding：先连上，再谈界面</h2>
+<p>我没有先画原型。我让 Grok 对着第一台路由动手：地址、密码、插件名丢过去，让它自己探 OpenClash 到底暴露了哪些接口。</p>
+<p>这一步很 vibecoding。你不写设计文档，你把真实设备交给模型，让它用 ubus 登录、拉 status、拉订阅、打 Clash 面板。</p>
+<p>探完才发现，日常要的那几下，其实就几类动作：</p>
+<ol>
+<li>规则 / 全局 / 直连：打 Clash 的 <code>PATCH /configs</code>，马上生效</li>
+<li>TUN / 增强 / Mix：改 OpenClash 的运行模式，会重启核心</li>
+<li>订阅：写 UCI 的 <code>config_subscribe</code>，再触发更新</li>
+<li>节点：Clash API 的 <code>PUT /proxies/组名</code></li>
+</ol>
+<p>界面用 SwiftUI 原生做。Rust 也能写，但 macOS 上要轻、要好看，还是系统控件省事。工程就叫 Clash Remote，后来名字也定成这个——MonitorForClash 语法能过，但这个 App 是遥控，不是监视。</p>
+<h2>第一台：把 OpenClash 收成几个大按钮</h2>
+<p>左边设备列表，右边四个分区：控制、订阅、节点、规则。</p>
+<p>控制页就是你每天会按的：规则/全局/直连，流量接管，绕过大陆，嗅探。注释后来全删了。真用的人看见「直连」就知道是什么，不需要再写一行 china_ip_route。</p>
+<p>设备会记住。下次打开，点那台路由就能操。</p>
+<p>然后翻车了：本机系统代理把发往 192.168.10.1 的请求吃掉，应用一直超时。URLSession 关代理也不干净。最后改成 Network.framework 直连 TCP 发 HTTP，局域网才通。</p>
+<blockquote><p>Vibe coding 不是「生成一段能编译的代码」就结束。它会在你真实网络里摔跤。摔完再让模型对着报错改，这才叫从零到能用。</p></blockquote>
+<h2>节点页：不要下拉菜单</h2>
+<p>第一版节点是 Picker 加一排胶囊。能用，但完全不像在选节点。对照 Clash 面板那种卡片墙，改成了：</p>
+<ul>
+<li>顶部分组：GLOBAL、香港、新加坡、日本节点……</li>
+<li>下面卡片网格，当前节点有描边</li>
+<li>延迟绿/橙/红，右上角可以整组测速</li>
+</ul>
+<p>还有一件事：GLOBAL 里不能只显示一个「其它地区」。香港和新加坡的节点要从测速组里拆出来，铺在 GLOBAL 上。点某张香港卡片，就切到那条线。</p>
+<p>选择组和测速组不是界面硬分的。Clash 配置里本来就是 Selector 和 URLTest。前者能锁定，后者按延迟自动切。应用只是把这个事实摊开，再把埋着的地区节点拎到你眼前。</p>
+<h2>第二台：随身 WiFi 上的猫猫</h2>
+<p>第二台不是 OpenWrt。它是 UFI-TOOLS，端口 2333，插件叫猫猫，内核面板在 7788。</p>
+<p>运行时的模式、节点、TUN，走 Clash API 就够。订阅不行。猫猫把订阅写在 <code>/data/clash/Proxy/config.yaml</code> 的 <code>proxy-providers</code> 里，改完还要 <code>Clash.Service</code> 重启。</p>
+<p>写文件必须过 UFI 的登录签名。按文档用 HMAC-MD5 再套 SHA256，一直 401。后来对着前端混淆代码把签名拆开：不是对十六进制字符串做哈希，是对二进制半段做哈希。签对了，<code>whoami</code> 返回 root，订阅的增删才能在 App 里完成。</p>
+<p>现在选 ZTE U30Pro，订阅页能列出机场 01、02、03，添加、编辑、删除、更新都走同一份 yaml。</p>
+<h2><span style="font-size: 1.4375rem; letter-spacing: -0.02em; text-wrap-mode: initial;">现在它能干什么</span></h2>
+<ul>
+<li>记住多台设备，点一下切换</li>
+<li>主路由 OpenClash：模式、TUN、订阅、节点、规则直连域名</li>
+<li>随身 WiFi 猫猫：模式、节点、TUN，以及 yaml 里的订阅增删</li>
+<li>本机开着系统代理也不影响访问局域网路由</li>
+</ul>
+<p>它仍然很窄。不管 WiFi 密码，不管短信，不管 Magisk。只操 Clash。</p>
+<p>这就是我要的 vibe coding：从一个很烦的日常动作出发，对着真实设备把接口摸清，摔过代理、签名和节点结构，最后收成一个可以放进应用程序文件夹的东西。</p>
+<p>从打开 LuCI 到打开 Clash Remote，中间差的不是功能列表，是你愿不愿意为「每天按三次」做一个专用按钮。</p>]]></content:encoded>
+  </item>
+  <item>
     <title>唉最近老想写公众号了</title>
     <link>https://donvitsch.blog/article.html?id=p20260727-gudpa</link>
     <guid isPermaLink="false">p20260727-gudpa</guid>
     <pubDate>Mon, 27 Jul 2026 00:00:00 GMT</pubDate>
-    <description><![CDATA[可是小心心太少了。浏览量太少了。好想痛骂🤬一番 classmates 啊。唉算了。快一个月没在学校了。真爽。]]></description>
-    <content:encoded><![CDATA[<p>可是小心心太少了。</p><p>浏览量太少了。</p><h1>好想痛骂🤬一番 classmates 啊。</h1><p><br></p><p><br></p><p>唉算了。</p><p>快一个月没在学校了。</p><p>真爽。</p>]]></content:encoded>
+    <description><![CDATA[可是小心心太少了。浏览量太少了。]]></description>
+    <content:encoded><![CDATA[<p>可是小心心太少了。</p><p>浏览量太少了。</p>]]></content:encoded>
   </item>
   <item>
     <title>肥八分钱</title>
     <link>https://donvitsch.blog/article.html?id=p20260727-yqc4e</link>
     <guid isPermaLink="false">p20260727-yqc4e</guid>
     <pubDate>Mon, 27 Jul 2026 00:00:00 GMT</pubDate>
-    <description><![CDATA[把酒流逝]]></description>
+    <description><![CDATA[7/27]]></description>
     <content:encoded><![CDATA[<figure><img src="https://donvitsch.blog/uploads/20260728-33471104fd30f3597b7054eb-pd7az0.jpg" alt=""></figure>]]></content:encoded>
-  </item>
-  <item>
-    <title>LyriAM</title>
-    <link>https://donvitsch.blog/article.html?id=p20260727-uvqps</link>
-    <guid isPermaLink="false">p20260727-uvqps</guid>
-    <pubDate>Mon, 27 Jul 2026 00:00:00 GMT</pubDate>
-    <description><![CDATA[基于 Swift 的 MacOS 歌词灵动岛 APP]]></description>
-    <content:encoded><![CDATA[<p>项目名字来源是 Lyricify，那个是给 spotify 用的歌词软件。</p><p>Apple Music 我没有找到成熟的类似软件。</p><p>B站找到了一些个人做的，是付费的。</p><p>那我为什么不自己做呢。</p>]]></content:encoded>
   </item>
   <item>
     <title>谁想到给轮胎充气的？</title>
@@ -48,12 +103,183 @@
     <content:encoded><![CDATA[<p>汽车被发明的时候一定是实心的轮胎。</p><p>像那个捣蛋猪的木轮子。</p><p>谁是第一个给轮胎打上气的？</p><p>天才。</p>]]></content:encoded>
   </item>
   <item>
-    <title>我的考试自测网页</title>
-    <link>https://donvitsch.blog/article.html?id=p20260726-nhjx4</link>
-    <guid isPermaLink="false">p20260726-nhjx4</guid>
-    <pubDate>Sun, 26 Jul 2026 00:00:00 GMT</pubDate>
-    <description><![CDATA[期末刷题啊啊啊啊]]></description>
-    <content:encoded><![CDATA[<p><br></p><a class="bookmark" href="https://exam.donvitsch.blog"><span class="bm-title">考试自测</span><span class="bm-url">https://exam.donvitsch.blog</span></a>]]></content:encoded>
+    <title>Lyriam：从听歌看不见词，到屏幕顶上的灵动岛</title>
+    <link>https://donvitsch.blog/article.html?id=p20260828-lyria</link>
+    <guid isPermaLink="false">p20260828-lyria</guid>
+    <pubDate>Wed, 24 Jun 2026 00:00:00 GMT</pubDate>
+    <description><![CDATA[电脑开着 Apple Music，词在一个我不想打开的窗口里。我用 vibe coding 做了个贴在刘海上的歌词岛。]]></description>
+    <content:encoded><![CDATA[<p>电脑开着 Apple Music。</p>
+<p>歌在放。词不在屏幕上。</p>
+<p>Spotify 那边有 Lyricify。Apple Music 这边，B 站能搜到几个个人做的，要付钱。</p>
+<p>我每天听歌写东西，目光就在屏幕顶上一扫。不想为看一句词切到 Music 窗口，更不想再开一个播放器。</p>
+<p>那我为什么不自己做。</p>
+<div class="callout"><span class="callout-emoji">📌</span><div class="callout-body">面向的场景很具体：Mac 上听 Apple Music，屏幕顶上要有同步歌词。收起是一条跑马灯，点开是带词的播放卡片。不是再做一个 Music，也不是做一个什么歌都能播的歌词软件。</div></div>
+<h2>痛点不是「没有歌词」，是「词在一个我不想打开的地方」</h2>
+<p>Apple Music 自己有逐字歌词。那是 Music.app 里的私有界面。</p>
+<p>第三方拿不到。</p>
+<p>AppleScript 去问 <code>lyrics of current track</code>，流媒体曲目经常是空的。那是内嵌歌词，不是正在唱的那一行。</p>
+<p>macOS 15.4 之后，私有的 MediaRemote 对非苹果签名的进程直接封死。想偷系统正在播什么，得到的是空数据。</p>
+<p>所以我想要的东西很窄：一个贴在刘海上的浮窗。Music 在播，它就出词。别的都不要。</p>
+<h2>Vibe coding：先对着 Music.app 探，再谈灵动岛</h2>
+<p>我没有先画原型。</p>
+<p>工程后来叫 Lyriam。名字是从 Lyricify 来的。它给 Spotify。这个给 Apple Music。</p>
+<p>界面用 SwiftUI。浮窗是 <code>NSPanel</code>，钉在主屏最上沿，跟着摄像头缺口居中。</p>
+<p>播放信息走 Apple Events，一秒问一次 Music.app：歌名、歌手、专辑、进度、是否在播。封面贵，只在切歌时再取。</p>
+<p>词不走苹果。走网易云公开的搜索和 LRC 接口，本地再按进度对行。同步引擎 0.2 秒看一次现在唱到哪句。</p>
+<p>日常要的那几下，其实就这几类动作：</p>
+<ol>
+<li>收起：封面、波形、当前一句歌词在岛上滚</li>
+<li>点一下或上滑：展开封面、歌名、进度、控制、同步歌词</li>
+<li>横滑：上一首 / 下一首</li>
+<li>⌘,：设置</li>
+</ol>
+<h2>第一版能看：顶上那一条开始出词</h2>
+<p>收起态默认出歌词。这是 Lyriam 自己的东西，后来怎么改外形都不能动。</p>
+<p>展开也出同步歌词。封面色渗一点进黑底。右侧四根波形。菜单栏图标可以藏。</p>
+<p>第一次启动，系统会问能不能控制 Music。不给权限，岛就是空的。</p>
+<p>然后翻车了。</p>
+<p>网易云不带浏览器头，热门歌直接空。加上 User-Agent、Referer、Origin 才有 LRC。</p>
+<p>有的正版曲目，官方结果仍然没词。同一首歌的现场或翻唱版本却有。后来改成先搜一串候选，歌手对上的优先，依次去要，要到非空的 LRC 才停。</p>
+<blockquote><p>Apple 不把逐字歌词给你。你就去别的地方要。要不到官方那条，就换一条还能对上的。</p></blockquote>
+<h2>外形想做成岛，摔回自己的歌词</h2>
+<p>能看词之后，外形开始手痒。</p>
+<p>我想让它更像顶栏灵动岛：圆角、贴顶、点开变卡片。调过宽度，调过肩线，调过 <code>clipShape</code>。</p>
+<p>摔了。</p>
+<p>收起态被加宽，歌词多出一截，看起来像一张小卡片，不像岛。展开之后右上角冒出一条白弧，像假阴影，顶边还没贴死屏幕。</p>
+<p>局部修 path 修不回来。后来把本机的 Lyriam.app 全删了，从备份的安装包重新装回去。</p>
+<p>外形可以再磨。歌词行为不行。</p>
+<ul>
+<li>收起默认出词，没有词才退回歌名</li>
+<li>展开同样出同步歌词</li>
+<li>岛要贴着刘海，不要自己长成一条广告</li>
+</ul>
+<p>设置里这两个开关默认就是开的。不是可有可无的装饰。</p>
+<h2>现在它能干什么</h2>
+<ul>
+<li>Apple Music 在播，顶上就有当前一句</li>
+<li>点开看封面、进度、控制和整页歌词</li>
+<li>横滑切歌，上滑展开，离开就收</li>
+<li>字体、字号、跑马灯速度、跟封面色还是自定义色，可以调</li>
+<li>全屏游戏时可以藏。没有刘海的屏幕可以假装有一个缺口</li>
+</ul>
+<p>它仍然很窄。不管 Spotify，不管网易云客户端，不管你自己往 Music 里贴的纯文本歌词。</p>
+<p>源码在 GitHub 上，叫 Lyriam。本机编译就是目录里那条 <code>./build.sh</code>。</p>
+<p>从切开 Music 窗口，到抬头看屏幕顶上那一行，中间差的不是播放器，是你愿不愿意为「正在唱的那句」做一个专用浮窗。</p>]]></content:encoded>
+  </item>
+  <item>
+    <title>ModelHub：从三个网页来回切，到手机上三个按钮</title>
+    <link>https://donvitsch.blog/article.html?id=p20260828-mdhub</link>
+    <guid isPermaLink="false">p20260828-mdhub</guid>
+    <pubDate>Tue, 23 Jun 2026 00:00:00 GMT</pubDate>
+    <description><![CDATA[课设要交 Android 作业。我把 OpenRouter、Ollama 和 Windows 上的 ComfyUI 收进同一个聊天界面。它能跑通，但只是实训，不是给大规模用的产品。]]></description>
+    <content:encoded><![CDATA[<p>课设要交一个能跑起来的 Android 作业。</p>
+<p>手上刚好有三样东西：手机、Mac 上的 Ollama、同一局域网里 Windows 开着的 ComfyUI。</p>
+<p>平时问模型，要打开 OpenRouter 网页。问本地模型，要打开 Ollama 那一页。生图，再切到 ComfyUI 的浏览器。</p>
+<p>三个地址，三套界面。交作业那天，演示还得来回切。</p>
+<p>我不想为这点事在答辩的时候开三个标签页。</p>
+<div class="callout"><span class="callout-emoji">📌</span><div class="callout-body">这是一门课的实训作业。面向的场景很具体：自己的手机，连自己的 Key 和自己局域网里的服务，三个按钮切云端对话、本地对话、Windows 生图。不是成熟产品，也不是给大规模实际应用准备的 App。没有账号体系，没有排队，没有多租户。</div></div>
+<h2>痛点不是「不会调 API」，是「交作业还要切三个网页」</h2>
+<p>OpenRouter 很全。Ollama 也很全。ComfyUI 更全。</p>
+<p>全的代价是：你每次只想发一句话，却要记住三个后台。</p>
+<ul>
+<li>云端要贴 Key，再从一长串模型里挑一个</li>
+<li>本地要填局域网地址，模拟器还得写成 <code>10.0.2.2</code></li>
+<li>生图要 ComfyUI 听在局域网，而不是只听 <code>127.0.0.1</code></li>
+</ul>
+<p>所以我想要的东西很窄：一个原生 Android 小软件，底下三个模式，聊天气泡里把话和图收回来。交得出作业就行。别的都不要。</p>
+<h2>Vibe coding：先对着真实服务探，再谈工作台</h2>
+<p>我没有先画原型。</p>
+<p>工程叫 ModelHub。Kotlin 原生 View，聊天界面是代码搭的。网络走 OkHttp。</p>
+<p>探完才发现，日常要的那几下，其实就三类动作：</p>
+<ol>
+<li>云端：填 OpenRouter Key，点「获取模型」，对流式接口说话</li>
+<li>本地：填 Ollama 地址，点「刷新模型」，打 <code>/api/chat</code></li>
+<li>生图：填 ComfyUI 地址和 checkpoint 文件名，<code>POST /prompt</code>，再轮询 <code>/history</code>，最后 <code>/view</code> 把图拉回来</li>
+</ol>
+<p>三种模式各自一份聊天记录，存在本机 <code>SharedPreferences</code> 里。Key 和地址也只存在手机上。仓库里不放密钥，不放内网 IP。</p>
+<h2>第一版能发：底下三个按钮</h2>
+<p>云端、本地、生图。点哪个，输入框提示就换成哪件事。</p>
+<p>云端那路会把字一个个刷出来。本地那路等整段回来。生图那路按钮写成「生成」，底下写着可能要几十秒到几分钟。</p>
+<p>设置、深色、清空，三个小按钮就够用。演示的时候不用再解释一排菜单。</p>
+<p>然后翻车了。</p>
+<p>校园网或某些 DNS 解析不了 <code>openrouter.ai</code>，请求直接 UnknownHost。后来给 OkHttp 加了一串 DNS-over-HTTPS 回退：先系统，再 DNSPod、阿里、Cloudflare。</p>
+<p>Windows 上的 ComfyUI 默认只给本机开。手机打过去是空的。要它听局域网，防火墙放行 8188，Android 还得允许明文 HTTP。通了之后，图还没出来，60 秒超时先把请求掐死。轮询后来放到大约十分钟，读超时跟着放宽。</p>
+<p>旧的 checkpoint 名字还留在手机里，跟 Windows 上实际的 Z-Image 对不上。得自己在设置里改成那份 <code>.safetensors</code> 文件名。</p>
+<blockquote><p>课设能交差，靠的不是架构图。是你真机连上自己电脑，字能出来，图能回来。</p></blockquote>
+<h2>产品决定：三个模式不要揉成一个输入框</h2>
+<p>云端、本地、生图不是三种皮肤。</p>
+<p>一个要 Key，一个要局域网地址，一个要模型文件名。揉成同一个「发送」，演示的时候一定忘切。</p>
+<p>所以底下就是三个按钮。历史也分开。切走再切回来，上次说的话还在。</p>
+<p>它仍然把很多事做得很短：云端请求只带最近几轮，字数也裁过。这不是优化，是作业体量。撑不住真正的长对话，也撑不住很多人同时用。</p>
+<h2>现在它能干什么</h2>
+<ul>
+<li>手机上切云端，对着 OpenRouter 流式聊天</li>
+<li>切本地，连局域网里的 Ollama</li>
+<li>切生图，把提示词交给 Windows 上的 ComfyUI，图显示在气泡里</li>
+<li>深色模式，记录留在本机</li>
+</ul>
+<p>它仍然很窄。这是课程实训作业，能在自己的设备和自己的服务上跑通。不是成熟 App，更不是面向实际大规模应用的东西。</p>
+<p>不管注册登录，不管计费，不管把别人的 GPU 租出去。源码在 GitHub 上，叫 ModelHub。</p>
+<p>从打开三个网页，到打开手机按一下发送，中间差的不是平台，是这门课要你把接口真正接到自己手上。</p>]]></content:encoded>
+  </item>
+  <item>
+    <title>考试自测：从对着讲义翻页，到做成了刷题页</title>
+    <link>https://donvitsch.blog/article.html?id=p20260828-examk</link>
+    <guid isPermaLink="false">p20260828-examk</guid>
+    <pubDate>Sat, 06 Jun 2026 00:00:00 GMT</pubDate>
+    <description><![CDATA[期末桌上摊着几份 PDF 和 Word。我把这几门课的题收进一个静态网页，错的留下，对的过去。]]></description>
+    <content:encoded><![CDATA[<p>期末那几天，桌上同时摊着几份讲义。</p>
+<p>网络信息提取、Java、Android 开发、计算机组成原理。</p>
+<p>有的是 PDF，翻到第二十页才能对上答案。有的是 Word。有的是老师丢过来的题，选项和解析挤在一起。</p>
+<p>我想干的事其实很无聊：按科目刷，按题型刷，错了下次还能看见，考前再过一遍。</p>
+<p>我不想为这点事再开一个网盘，也不想把题拍进相册里来回翻。</p>
+<div class="callout"><span class="callout-emoji">📌</span><div class="callout-body">面向的场景很具体：这几门课的题，做成一个能在手机和电脑上打开的刷题页。错题记在本机。不是再做一个考试系统，也不是给别人当题库平台。</div></div>
+<h2>痛点不是「没有题」，是「题在一个没法刷的地方」</h2>
+<p>PDF 很全。讲义也很全。</p>
+<p>全的代价是：你每次只想做一题，却要穿过一整份文件。</p>
+<ul>
+<li>填空夹在大段解析中间，眼睛要对齐两次</li>
+<li>想只做错题，得自己另开一个文档往里抄</li>
+<li>手机上看 PDF 缩放，选项和题干会错位</li>
+<li>换一台电脑，上次标红的那些题就没了</li>
+</ul>
+<p>所以我想要的东西很窄：一个静态网页，题在 JSON 里，打开就能做。错的留下。对的过去。别的都不要。</p>
+<h2>Vibe coding：先把题搬进来，再谈好不好看</h2>
+<p>我没有先画原型。</p>
+<p>先对着真实讲义动手：选择题、判断题、填空、简答、代码题，拆进一份份 JSON。科目一张表，题型一张表。</p>
+<p>页面就三张。<code>index.html</code> 选科目，<code>subject.html</code> 选题型，<code>exam.html</code> 做题。逻辑都在 <code>js/app.js</code>。</p>
+<p>日常要的那几下，其实就这几类动作：</p>
+<ol>
+<li>按题型练：点进去就是这一类</li>
+<li>顺序刷题：题干、选项、答案、解析摊在同一屏，键盘左右键翻</li>
+<li>终极测试：打乱顺序，做完才出结果，错的进错题本</li>
+<li>错题本：存在浏览器的 <code>localStorage</code> 里，首页底下能看见数量</li>
+</ol>
+<p>顺序刷题不是考试。它是对着讲义过。答案就在下面，跳题号也能跳。</p>
+<p>终极测试才是考试。选项会洗。对了过。错了记。</p>
+<h2>第一版能刷：题从文件里站起来了</h2>
+<p>网络信息提取最先搬完，大约五十道。后来 Java 两百多，Android 两百多，计组一百多。选择、判断、填空、简答，该有的题型按科目堆进去。</p>
+<p>Android 的填空曾经卡在 PDF 里。一页一页渲出来，再对着往 JSON 里填。后来还从题库倒出过一份 Word，方便打印。</p>
+<p>然后翻车了。</p>
+<p>站点丢到子路径下，JSON 还按根路径去取，题库直接 404。改成相对路径才在真实地址上活过来。</p>
+<p>界面也摔过几轮。深色极光玻璃，做得太差，打回瑞士杂志白。干净的浅色系统风，只换了皮，布局没动，再打回。后来才改成现在这样：背景几团色斑，卡片和底栏用毛玻璃，布局一起动。</p>
+<p>顺序刷题的上一题下一题，是卡片里的固定底栏。卡片一加模糊，它就被困在卡片里，滚着走。只能让顺序刷题那张卡豁免模糊，底栏才贴回屏幕。</p>
+<blockquote><p>题对了不算做完。你要在期末那一周用自己的手机打开，翻得动，记得住，才叫从零到能用。</p></blockquote>
+<h2>产品决定：两种刷法不要揉成一种</h2>
+<p>顺序刷题把答案亮出来。终极测试把答案藏起来。</p>
+<p>这不是两种皮肤。是两件事。</p>
+<p>考前过讲义，要快，要对着解析。考前估自己，要乱序，要记错题。揉成一个「开始」按钮，你每次都得先想自己在干什么。</p>
+<p>错题本按科目能筛。首页能清空。方向键能翻。这些都是后来对着真实刷题补上的，不是功能列表里先写好的。</p>
+<h2>现在它能干什么</h2>
+<ul>
+<li>打开就能选科目，按题型练，或者整科顺序过一遍</li>
+<li>终极测试打乱题目，错题留在本机</li>
+<li>手机和电脑是同一套页，没有账号</li>
+<li>题库是 JSON，改一题就是改一个文件</li>
+</ul>
+<p>它仍然很窄。不管别人的课，不管登录，不管排行榜。就是我那几门考试。</p>
+<p>线上在 <a href="https://exam.donvitsch.blog">exam.donvitsch.blog</a>。源码在 GitHub 上，叫 ForExam。</p>
+<p>从翻 PDF 第二十页，到打开刷题页按下一题，中间差的不是题量，是你愿不愿意为「期末那一周」做一页只给自己用的东西。</p>]]></content:encoded>
   </item>
 </channel>
 </rss>

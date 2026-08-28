@@ -553,6 +553,28 @@ async function grabRemoteImage(raw) {
   }
 }
 
+/** 从网页 HTML 里提取 Open Graph 元数据（标题、描述、图片） */
+function extractOG(html, baseUrl) {
+  const getMeta = (prop) => {
+    // 匹配 <meta property="og:xxx" content="yyy"> 或 <meta content="yyy" property="og:xxx">
+    const re1 = new RegExp('<meta[^>]+property=["\']' + prop + '["\'][^>]+content=["\']([^"\']*)["\']', 'i');
+    const re2 = new RegExp('<meta[^>]+content=["\']([^"\']*)["\'][^>]+property=["\']' + prop + '["\']', 'i');
+    const m = html.match(re1) || html.match(re2);
+    return m ? m[1].trim() : '';
+  };
+  let title = getMeta('og:title');
+  if (!title) {
+    const tm = html.match(/<title[^>]*>([^<]*)<\/title>/i);
+    title = tm ? tm[1].trim() : '';
+  }
+  const description = getMeta('og:description') || getMeta('description');
+  let image = getMeta('og:image');
+  if (image && baseUrl) {
+    try { image = new URL(image, baseUrl).href; } catch (e) { /* 保持原值 */ }
+  }
+  return { title: title.slice(0, 200), description: description.slice(0, 300), image };
+}
+
 async function handleAPI(req, res, pathname) {
   /* —— 不需要登录的接口：查询登录状态、设密码、登录 —— */
   if (pathname === '/api/auth/status') {
@@ -657,6 +679,12 @@ async function handleAPI(req, res, pathname) {
     case '/api/grab-image': {
       const url = await grabRemoteImage(body.url);
       return sendJSON(res, 200, { ok: true, url });
+    }
+
+    case '/api/og': {
+      const html = await fetchPage(body.url);
+      const meta = extractOG(html, body.url);
+      return sendJSON(res, 200, { ok: true, meta });
     }
   }
 

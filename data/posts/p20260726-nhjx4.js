@@ -14,5 +14,5 @@ window.__POST__ = {
   "pinned": false,
   "status": "published",
   "externalUrl": "",
-  "hidden": false
+  "hidden": true
 };

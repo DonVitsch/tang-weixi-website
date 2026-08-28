@@ -2,17 +2,20 @@
 window.__POST__ = {
   "id": "p20260727-gudpa",
   "title": "唉最近老想写公众号了",
-  "summary": "可是小心心太少了。浏览量太少了。好想痛骂🤬一番 classmates 啊。唉算了。快一个月没在学校了。真爽。",
-  "content": "<p>可是小心心太少了。</p><p>浏览量太少了。</p><h1>好想痛骂🤬一番 classmates 啊。</h1><p><br></p><p><br></p><p>唉算了。</p><p>快一个月没在学校了。</p><p>真爽。</p>",
+  "summary": "可是小心心太少了。浏览量太少了。",
+  "content": "<p>可是小心心太少了。</p><p>浏览量太少了。</p>",
   "cover": "uploads/cover-gongzhonghao.jpg",
-  "tags": [],
+  "tags": [
+    "随笔"
+  ],
   "date": "2026-07-27",
-  "updated": "2026-07-27",
+  "updated": "2026-08-28",
   "readingTime": 1,
   "rtManual": false,
-  "words": 36,
+  "words": 14,
   "pinned": false,
   "status": "published",
   "hidden": false,
-  "externalUrl": ""
+  "externalUrl": "",
+  "wordGoal": 0
 };

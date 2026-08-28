@@ -68,9 +68,9 @@ window.TWEditor = (function () {
   /* --------------------------- HTML 清洗（公共） --------------------------- */
   const ALLOWED = {
     P: [], BR: [], H1: [], H2: [], H3: [], H4: [], H5: [], H6: [],
-    UL: [], OL: [], LI: [], BLOCKQUOTE: [], PRE: [], CODE: [],
+    UL: [], OL: [], LI: [], BLOCKQUOTE: [], PRE: ['data-lang'], CODE: [],
     STRONG: [], B: [], EM: [], I: [], U: [], S: [], STRIKE: [], DEL: [], MARK: [],
-    A: ['href'], IMG: ['src', 'alt'], FIGURE: [], FIGCAPTION: [], HR: [],
+    A: ['href', 'target', 'rel'], IMG: ['src', 'alt', 'loading', 'referrerpolicy'], FIGURE: [], FIGCAPTION: [], HR: [],
     TABLE: [], THEAD: [], TBODY: [], TR: [], TH: [], TD: [], SPAN: [], DIV: [],
     DETAILS: ['open'], SUMMARY: [],           // 折叠列表
     INPUT: ['type', 'checked', 'disabled'],   // 只为待办清单的勾选框留的口子
@@ -79,7 +79,8 @@ window.TWEditor = (function () {
   // 编辑器自己产出的结构性 class，从别处复制回来时要保住
   const OWN_CLASSES = [
     'callout', 'callout-emoji', 'callout-body', 'todo', 'todo-text', 'done',
-    'article-toc', 'chart-data', 'data-table', 'mention', 'bookmark', 'bm-title', 'bm-url',
+    'article-toc', 'chart-data', 'data-table', 'mention',
+    'bookmark', 'bm-title', 'bm-url', 'bm-desc', 'bm-body', 'bm-img', 'bm-meta',
     // 字体
     'f-serif', 'f-mono', 'f-kai',
     // 文字颜色
@@ -150,7 +151,8 @@ window.TWEditor = (function () {
     box.querySelectorAll('img').forEach((img) => {
       const src = img.getAttribute('src') || '';
       if (!/^(https?:|data:image\/|uploads\/|\.\/)/i.test(src)) { img.remove(); return; }
-      if (img.closest('figure')) return;
+      // 正文配图包进 figure；链接卡片缩略图留在原地
+      if (img.closest('figure') || img.closest('a.bookmark') || img.classList.contains('bm-img')) return;
       const f = el('figure');
       img.parentNode.insertBefore(f, img);
       f.appendChild(img);
@@ -159,7 +161,7 @@ window.TWEditor = (function () {
     box.querySelectorAll('a').forEach((a) => {
       const href = a.getAttribute('href') || '';
       if (!/^(https?:|mailto:|#|\/)/i.test(href)) a.removeAttribute('href');
-      else { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener'); }
+      else { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener noreferrer'); }
     });
     box.querySelectorAll('p').forEach((p) => {
       if (!p.textContent.trim() && !p.querySelector('img')) p.remove();
@@ -226,9 +228,23 @@ window.TWEditor = (function () {
     }
 
     /* ------------------------------ 应用块类型 ------------------------------ */
-    function applyBlock(key, keepText) {
-      const block = currentBlock();
-      const text = keepText === false ? '' : (block ? block.textContent : '');
+    function applyBlock(key, keepText, fromTextBlock) {
+      const textBlock = (fromTextBlock && root.contains(fromTextBlock)) ? fromTextBlock : caretTextBlock();
+      let block = topLevelBlock(textBlock) || currentBlock();
+      // 在表格/代码块/折叠块内部触发时，不要把整张表换成标题——插到它后面
+      const atomic = !!(block && /^(TABLE|PRE|DETAILS)$/.test(block.tagName));
+      let text = '';
+      if (keepText !== false) {
+        if (textBlock && !atomic) text = textBlock.textContent || '';
+        else if (block && !atomic) text = block.textContent || '';
+        if (text === '　') text = ''; // 表格占位空白
+      }
+
+      function putBlock(node, focus) {
+        if (atomic) insertAfter(block, node);
+        else replaceBlock(block, node);
+        placeCaret(focus || node, true);
+      }
 
       switch (key) {
         case 'p':
@@ -236,14 +252,12 @@ window.TWEditor = (function () {
         case 'h2':
         case 'h3': {
           const n = el(key, '', text ? escapeText(text) : '<br>');
-          replaceBlock(block, n);
-          placeCaret(n, true);
+          putBlock(n, n);
           break;
         }
         case 'quote': {
           const n = el('blockquote', '', '<p>' + (text ? escapeText(text) : '<br>') + '</p>');
-          replaceBlock(block, n);
-          placeCaret(n.firstElementChild, true);
+          putBlock(n, n.firstElementChild);
           break;
         }
         case 'ul':
@@ -251,33 +265,31 @@ window.TWEditor = (function () {
           const list = el(key === 'ul' ? 'ul' : 'ol');
           const li = el('li', '', text ? escapeText(text) : '<br>');
           list.appendChild(li);
-          replaceBlock(block, list);
-          placeCaret(li, true);
+          putBlock(list, li);
           break;
         }
         case 'todo': {
           const n = todoNode(text);
-          replaceBlock(block, n);
-          placeCaret(n.querySelector('.todo-text'), true);
+          putBlock(n, n.querySelector('.todo-text'));
           break;
         }
         case 'callout': {
           const n = calloutNode('💡', text);
-          replaceBlock(block, n);
-          placeCaret(n.querySelector('.callout-body'), true);
+          putBlock(n, n.querySelector('.callout-body'));
           break;
         }
         case 'pre': {
           const pre = el('pre');
+          pre.setAttribute('data-lang', '');
           const code = el('code', '', text ? escapeText(text) : '');
           pre.appendChild(code);
-          replaceBlock(block, pre);
-          placeCaret(code, true);
+          addLangBar(pre);
+          putBlock(pre, code);
           break;
         }
         case 'hr': {
           const hr = el('hr');
-          replaceBlock(block, hr);
+          putBlock(hr, hr);
           const p = insertAfter(hr, el('p', '', '<br>'));
           placeCaret(p, true);
           break;
@@ -286,9 +298,8 @@ window.TWEditor = (function () {
           const t = el('table', '',
             '<thead><tr><th>标题一</th><th>标题二</th><th>标题三</th></tr></thead>' +
             '<tbody><tr><td>　</td><td>　</td><td>　</td></tr><tr><td>　</td><td>　</td><td>　</td></tr></tbody>');
-          replaceBlock(block, t);
-          const p = insertAfter(t, el('p', '', '<br>'));
-          placeCaret(t.querySelector('th'), true);
+          putBlock(t, t.querySelector('th'));
+          insertAfter(t, el('p', '', '<br>'));
           break;
         }
         case 'image': {
@@ -298,31 +309,28 @@ window.TWEditor = (function () {
         case 'toggle': {
           const d = el('details', '', '<summary>点我展开</summary><p><br></p>');
           d.setAttribute('open', '');
-          replaceBlock(block, d);
-          placeCaret(d.querySelector('summary'), true);
+          putBlock(d, d.querySelector('summary'));
           break;
         }
         case 'chart': {
           const t = el('table', 'chart-data',
             '<thead><tr><th>项目</th><th>数值</th></tr></thead>' +
             '<tbody><tr><td>示例 A</td><td>80</td></tr><tr><td>示例 B</td><td>55</td></tr><tr><td>示例 C</td><td>30</td></tr></tbody>');
-          replaceBlock(block, t);
+          putBlock(t, t.querySelector('td'));
           insertAfter(t, el('p', '', '<br>'));
-          placeCaret(t.querySelector('td'), true);
           break;
         }
         case 'datatable': {
           const t = el('table', 'data-table',
             '<thead><tr><th>名称</th><th>数量</th><th>备注</th></tr></thead>' +
             '<tbody><tr><td>　</td><td>　</td><td>　</td></tr><tr><td>　</td><td>　</td><td>　</td></tr></tbody>');
-          replaceBlock(block, t);
+          putBlock(t, t.querySelector('th'));
           insertAfter(t, el('p', '', '<br>'));
-          placeCaret(t.querySelector('th'), true);
           break;
         }
         case 'toc': {
           const n = el('div', 'article-toc');
-          replaceBlock(block, n);
+          putBlock(n, n);
           const p = insertAfter(n, el('p', '', '<br>'));
           placeCaret(p, true);
           break;
@@ -333,15 +341,53 @@ window.TWEditor = (function () {
           const u = url.trim();
           let host = u;
           try { host = new URL(u).hostname.replace(/^www\./, ''); } catch (err) { /* 保底用原文 */ }
-          const title = window.prompt('卡片标题（留空就用网址）：', '') || host;
           const a = el('a', 'bookmark');
           a.href = u;
+          a.setAttribute('target', '_blank');
+          a.setAttribute('rel', 'noopener noreferrer');
           a.setAttribute('contenteditable', 'false');
-          a.innerHTML = '<span class="bm-title">' + escapeText(title) + '</span><span class="bm-url">' + escapeText(u) + '</span>';
-          if (block && !block.textContent.trim()) replaceBlock(block, a);
-          else insertAfter(block, a);
+          a.innerHTML =
+            '<span class="bm-body">' +
+              '<span class="bm-title">加载中…</span>' +
+              '<span class="bm-url">' + escapeText(host) + '</span>' +
+            '</span>';
+          if (atomic || (block && block.textContent && block.textContent.trim())) insertAfter(block, a);
+          else if (block) replaceBlock(block, a);
+          else root.appendChild(a);
           const p = insertAfter(a, el('p', '', '<br>'));
           placeCaret(p, true);
+          // 异步抓取网页标题、描述、封面图（必须带上后台 token，否则会被 401）
+          const token = localStorage.getItem('tw-admin-token') || '';
+          fetch('/api/og', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-auth-token': token },
+            body: JSON.stringify({ url: u }),
+          })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+              if (res.ok && res.meta) {
+                var title = res.meta.title || host;
+                var desc = res.meta.description || '';
+                var image = res.meta.image || '';
+                a.innerHTML =
+                  (image ? '<img class="bm-img" src="' + escapeText(image) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '') +
+                  '<span class="bm-body">' +
+                    '<span class="bm-title">' + escapeText(title) + '</span>' +
+                    (desc ? '<span class="bm-desc">' + escapeText(desc) + '</span>' : '') +
+                    '<span class="bm-url">' + escapeText(host) + '</span>' +
+                  '</span>';
+                changed();
+              } else {
+                var t = a.querySelector('.bm-title');
+                if (t) t.textContent = host;
+                changed();
+              }
+            })
+            .catch(function () {
+              var t = a.querySelector('.bm-title');
+              if (t) t.textContent = host;
+              changed();
+            });
           break;
         }
         case 'date': {
@@ -366,6 +412,23 @@ window.TWEditor = (function () {
 
     function escapeText(s) {
       return String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) || '<br>';
+    }
+
+    const PRE_LANGS = ['javascript','typescript','python','css','html','json','bash','sql','go','rust','java','c','cpp','yaml','markdown','shell','php','ruby','kotlin','swift'];
+    function addLangBar(pre) {
+      if (pre.querySelector('.pre-lang-bar')) return;
+      const lang = pre.getAttribute('data-lang') || '';
+      const bar = el('div', 'pre-lang-bar');
+      bar.setAttribute('contenteditable', 'false');
+      bar.innerHTML = '<select class="pre-lang-select" contenteditable="false">' +
+        '<option value="">纯文本</option>' +
+        PRE_LANGS.map((l) => '<option value="' + l + '"' + (l === lang ? ' selected' : '') + '>' + l + '</option>').join('') +
+        '</select>';
+      bar.querySelector('select').addEventListener('change', function () {
+        pre.setAttribute('data-lang', this.value);
+        changed();
+      });
+      pre.appendChild(bar);
     }
 
     function todoNode(text) {
@@ -490,18 +553,95 @@ window.TWEditor = (function () {
     document.body.appendChild(menu);
     let menuOpen = false, menuIndex = 0, menuItems = [], slashAnchor = null;
 
-    function openMenu() {
+    /** 光标所在的「可输入小块」（p/h/li/td/th/callout-body…），不要用顶层 table/ul */
+    function caretTextBlock() {
+      const sel = window.getSelection();
+      if (!sel.rangeCount) return null;
+      let n = sel.anchorNode || sel.getRangeAt(0).startContainer;
+      if (!n) return null;
+      if (n.nodeType === 3) n = n.parentNode;
+      while (n && n !== root) {
+        if (n.nodeType === 1) {
+          const tag = n.tagName;
+          if (/^(P|H[1-6]|LI|TD|TH|FIGCAPTION|SUMMARY)$/.test(tag)) return n;
+          if (n.classList && (n.classList.contains('callout-body') || n.classList.contains('todo-text'))) return n;
+        }
+        n = n.parentNode;
+      }
+      return currentBlock();
+    }
+
+    /** 当前小块内、光标之前的文本（用来判断刚打的 /） */
+    function textBeforeCaretIn(block) {
+      const sel = window.getSelection();
+      if (!sel.rangeCount || !block) return '';
+      try {
+        const endNode = sel.anchorNode || sel.getRangeAt(0).startContainer;
+        const endOff = sel.anchorOffset != null ? sel.anchorOffset : sel.getRangeAt(0).startOffset;
+        // 选区若不在 block 内，退回整块文本
+        if (!block.contains(endNode) && block !== endNode) return block.textContent || '';
+        const r = document.createRange();
+        r.selectNodeContents(block);
+        r.setEnd(endNode, endOff);
+        return r.toString();
+      } catch (err) {
+        return block.textContent || '';
+      }
+    }
+
+    /** 是否应该弹出斜杠菜单；返回锚定小块或 null */
+    function slashMenuAnchor() {
+      if (closestTag('PRE')) return null;
+      const block = caretTextBlock();
+      if (!block) return null;
+      // 兼容半角 / 与全角 ／
+      const before = (textBeforeCaretIn(block) || '').replace(/／/g, '/');
+      const all = ((block.textContent || '')).replace(/／/g, '/');
+      // 光标前以 / 结尾（刚打出斜杠）
+      if (before.endsWith('/')) return block;
+      // 光标前是 /xxx 查询中
+      const at = before.lastIndexOf('/');
+      if (at !== -1) {
+        const head = before.slice(0, at);
+        const tail = before.slice(at + 1);
+        // / 在行首或空白后；查询串不含空格
+        if ((head === '' || /[\s\u3000]$/.test(head)) && !/\s/.test(tail)) return block;
+      }
+      // 整块以 / 结尾
+      if (all === '/' || /(^|[\s\u3000])\/$/.test(all)) return block;
+      return null;
+    }
+
+    function openMenu(anchor) {
+      const a = anchor || slashMenuAnchor() || caretTextBlock() || currentBlock();
+      if (!a) return;
       menuOpen = true;
       menuIndex = 0;
-      slashAnchor = currentBlock();
-      renderMenu('');
+      slashAnchor = a;
+      // 先显示再渲染，确保能量到尺寸、避免 hidden 状态量高为 0
       menu.hidden = false;
+      menu.style.display = 'block';
+      const before = textBeforeCaretIn(a);
+      const at = before.lastIndexOf('/');
+      const q = at === -1 ? '' : before.slice(at + 1);
+      renderMenu(q);
+      // 下一帧定位，避免首次 offsetHeight 仍为 0
       positionMenu();
+      requestAnimationFrame(() => { if (menuOpen) positionMenu(); });
     }
 
     function closeMenu() {
       menuOpen = false;
       menu.hidden = true;
+      menu.style.display = '';
+      slashAnchor = null;
+    }
+
+    /** 从内层节点爬到编辑器的直接子块（applyBlock 要换的就是它） */
+    function topLevelBlock(node) {
+      let n = node;
+      while (n && n.parentNode !== root) n = n.parentNode;
+      return n && n.parentNode === root ? n : null;
     }
 
     function renderMenu(query) {
@@ -545,29 +685,74 @@ window.TWEditor = (function () {
 
     function positionMenu() {
       const sel = window.getSelection();
-      if (!sel.rangeCount) return;
-      let rect = sel.getRangeAt(0).getBoundingClientRect();
-      if (!rect.height && slashAnchor) rect = slashAnchor.getBoundingClientRect();
+      let rect = null;
+      if (sel.rangeCount) {
+        rect = sel.getRangeAt(0).getBoundingClientRect();
+      }
+      if ((!rect || (!rect.height && !rect.width)) && slashAnchor) {
+        rect = slashAnchor.getBoundingClientRect();
+      }
+      if (!rect || (!rect.top && !rect.left && !rect.height && slashAnchor)) {
+        rect = slashAnchor ? slashAnchor.getBoundingClientRect() : { top: 120, bottom: 140, left: 120, height: 20, width: 0 };
+      }
       const h = menu.offsetHeight || 320;
+      const w = menu.offsetWidth || 288;
       const below = window.innerHeight - rect.bottom;
-      menu.style.left = Math.min(rect.left, window.innerWidth - 300) + 'px';
-      menu.style.top = (below > h + 20 ? rect.bottom + 8 : rect.top - h - 8) + 'px';
+      let left = rect.left;
+      if (left + w > window.innerWidth - 8) left = window.innerWidth - w - 8;
+      if (left < 8) left = 8;
+      let top = below > h + 20 ? rect.bottom + 8 : rect.top - h - 8;
+      if (top < 8) top = 8;
+      if (top + h > window.innerHeight - 8) top = Math.max(8, window.innerHeight - h - 8);
+      menu.style.left = left + 'px';
+      menu.style.top = top + 'px';
     }
 
     function chooseMenu(i) {
       const item = menuItems[i];
       if (!item) return;
-      // 删掉输入的 "/查询词"
-      const block = slashAnchor || currentBlock();
-      if (block) {
-        const txt = block.textContent;
-        const at = txt.lastIndexOf('/');
-        if (at !== -1) block.textContent = txt.slice(0, at);
-        if (!block.textContent) block.innerHTML = '<br>';
-        placeCaret(block, true);
+      // 删掉输入的 "/查询词"（只动光标所在小块，避免误清空整张表）
+      const textBlock = slashAnchor || caretTextBlock() || currentBlock();
+      if (textBlock && root.contains(textBlock)) {
+        const before = textBeforeCaretIn(textBlock);
+        const at = before.lastIndexOf('/');
+        if (at !== -1) {
+          // 保留 / 之前的文字，丢掉 / 及后面的查询词
+          const keep = before.slice(0, at);
+          const sel = window.getSelection();
+          // 用整块重写最稳：小块里本来就是短文本
+          if (textBlock.tagName === 'TD' || textBlock.tagName === 'TH') {
+            textBlock.textContent = keep || '';
+            if (!textBlock.textContent) textBlock.innerHTML = '　';
+          } else {
+            textBlock.textContent = keep;
+            if (!textBlock.textContent) textBlock.innerHTML = '<br>';
+          }
+          placeCaret(textBlock, true);
+        } else {
+          // 兜底：按整块 lastIndexOf
+          const txt = textBlock.textContent || '';
+          const j = txt.lastIndexOf('/');
+          if (j !== -1) {
+            textBlock.textContent = txt.slice(0, j);
+            if (!textBlock.textContent) textBlock.innerHTML = (textBlock.tagName === 'TD' || textBlock.tagName === 'TH') ? '　' : '<br>';
+            placeCaret(textBlock, true);
+          }
+        }
+      }
+      // applyBlock 需要顶层块；先把 caret 放到正确位置
+      const top = topLevelBlock(textBlock) || currentBlock();
+      if (top) {
+        // 若顶层是 table/ul 等且只是在单元格里插内容，某些 block 类型应插在表格后
+        try {
+          const sel = window.getSelection();
+          if (sel.rangeCount && top && !top.contains(sel.anchorNode) && textBlock) {
+            placeCaret(textBlock, true);
+          }
+        } catch (err) { /* ignore */ }
       }
       closeMenu();
-      applyBlock(item.key);
+      applyBlock(item.key, undefined, textBlock);
     }
 
     /* ============================ 表情符号面板 ============================ */
@@ -619,9 +804,47 @@ window.TWEditor = (function () {
       '🛼 🛽 🛾 🛿 '
     ).split(/\s+/).filter(Boolean);
 
+    let calloutEmojiTarget = null;
     const emojiPanel = el('div', 'tw-emoji');
     emojiPanel.hidden = true;
     document.body.appendChild(emojiPanel);
+
+    // Feature 11：标注框专用图标选择器（常用 8 个 + 更多）
+    const calloutPicker = el('div', 'tw-callout-picker');
+    calloutPicker.hidden = true;
+    document.body.appendChild(calloutPicker);
+
+    function openCalloutIconPicker(anchor) {
+      calloutPicker.innerHTML =
+        '<div class="tw-callout-picker-title">选择标注图标</div>' +
+        '<div class="tw-callout-picker-grid">' +
+          CALLOUT_EMOJIS.map((c) =>
+            '<button type="button" class="tw-callout-ico" data-emoji="' + c + '" title="' + c + '">' + c + '</button>'
+          ).join('') +
+        '</div>' +
+        '<button type="button" class="tw-callout-more">更多表情…</button>';
+      calloutPicker.hidden = false;
+      // 摆到图标旁边
+      if (anchor) positionNear(calloutPicker, anchor);
+      else positionPanel(calloutPicker);
+
+      calloutPicker.querySelectorAll('.tw-callout-ico').forEach((b) => {
+        b.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          if (calloutEmojiTarget) {
+            calloutEmojiTarget.textContent = b.dataset.emoji;
+            calloutEmojiTarget = null;
+            changed();
+          }
+          calloutPicker.hidden = true;
+        });
+      });
+      calloutPicker.querySelector('.tw-callout-more').addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        calloutPicker.hidden = true;
+        openEmojiPanel(); // 复用全量面板，仍写回 calloutEmojiTarget
+      });
+    }
 
     function openEmojiPanel() {
       // 用事件委托，避免给几百个按钮各绑一个监听器（之前卡顿的根源）
@@ -640,7 +863,9 @@ window.TWEditor = (function () {
       });
       grid.appendChild(frag);
       emojiPanel.hidden = false;
-      positionPanel(emojiPanel);
+      // 若是从标注框进来，尽量摆到标注图标旁
+      if (calloutEmojiTarget) positionNear(emojiPanel, calloutEmojiTarget);
+      else positionPanel(emojiPanel);
 
       const searchInput = emojiPanel.querySelector('.emoji-search');
       searchInput.focus();
@@ -656,6 +881,13 @@ window.TWEditor = (function () {
         const b = e.target.closest('button');
         if (!b) return;
         e.preventDefault();
+        if (calloutEmojiTarget) {
+          calloutEmojiTarget.textContent = b.dataset.emoji;
+          calloutEmojiTarget = null;
+          changed();
+          emojiPanel.hidden = true;
+          return;
+        }
         root.focus();   // 确保 execCommand 作用在编辑器里
         document.execCommand('insertText', false, b.dataset.emoji);
         changed();
@@ -744,9 +976,10 @@ window.TWEditor = (function () {
       closePopovers();
 
       const currentWidth = (img && img.getAttribute('data-original-width')) || '100%';
+      const currentAlt = (img && img.getAttribute('alt')) || '';
       const pop = el('div', 'tw-popover image-size-dialog show');
       pop.innerHTML =
-        '<div class="tw-pop-title">图片宽度</div>' +
+        '<div class="tw-pop-title">图片设置</div>' +
         '<div class="tw-pop-row">' +
           '<input type="text" class="img-size-input" value="' + currentWidth + '" placeholder="如 80 或 100%">' +
           '<select class="img-size-unit">' +
@@ -755,6 +988,7 @@ window.TWEditor = (function () {
           '</select>' +
         '</div>' +
         '<div class="tw-pop-hint">高度自动按比例。可填 50、80%、320px</div>' +
+        '<input type="text" class="img-alt-input" value="' + escapeText(currentAlt).replace(/"/g, '&quot;') + '" placeholder="替代文本（Alt）—— 描述图片内容，利于无障碍和 SEO">' +
         '<div class="tw-pop-actions">' +
           '<button type="button" class="btn btn-sm img-size-reset">原始大小</button>' +
           '<button type="button" class="btn btn-sm btn-primary img-size-ok">保存</button>' +
@@ -763,6 +997,7 @@ window.TWEditor = (function () {
 
       const input = pop.querySelector('.img-size-input');
       const unit = pop.querySelector('.img-size-unit');
+      const altInput = pop.querySelector('.img-alt-input');
       input.focus(); input.select();
 
       const apply = (raw) => {
@@ -774,6 +1009,7 @@ window.TWEditor = (function () {
         img.setAttribute('data-original-width', v);
         if (/px$/i.test(v)) { img.style.maxWidth = 'none'; img.style.width = v; }
         else { img.style.maxWidth = v; img.style.width = ''; }
+        img.setAttribute('alt', altInput.value.trim());
         changed();
       };
       pop.querySelector('.img-size-ok').addEventListener('click', () => { apply(); closePopovers(); });
@@ -813,15 +1049,402 @@ window.TWEditor = (function () {
     document.addEventListener('mousedown', (e) => {
       if (!emojiPanel.hidden && !emojiPanel.contains(e.target) && !bar.contains(e.target)) emojiPanel.hidden = true;
       if (!mentionPanel.hidden && !mentionPanel.contains(e.target) && !bar.contains(e.target)) mentionPanel.hidden = true;
+      if (!calloutPicker.hidden && !calloutPicker.contains(e.target)) {
+        calloutPicker.hidden = true;
+        // 点外面取消时清掉目标，避免下次误写入
+        if (!emojiPanel.contains(e.target)) calloutEmojiTarget = null;
+      }
       // 点击弹出层外面时关掉字体 / 颜色 / 图片尺寸弹出层
       if (activePopover && !activePopover.contains(e.target) && !bar.contains(e.target)) closePopovers();
       // 图片齿轮的点击改由 root 的 click 监听器处理，更可靠
     });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        emojiPanel.hidden = true; mentionPanel.hidden = true;
+        emojiPanel.hidden = true; mentionPanel.hidden = true; calloutPicker.hidden = true;
+        calloutEmojiTarget = null;
         closePopovers();
       }
+    });
+
+    /* ============================ 表格编辑工具条 ============================ */
+    const tableBar = el('div', 'tw-table-bar');
+    tableBar.hidden = true;
+    tableBar.innerHTML =
+      '<button type="button" data-act="addRowBelow" title="在下方加一行">+行</button>' +
+      '<button type="button" data-act="addColRight" title="在右侧加一列">+列</button>' +
+      '<span class="tw-sep"></span>' +
+      '<button type="button" data-act="delRow" title="删除当前行">−行</button>' +
+      '<button type="button" data-act="delCol" title="删除当前列">−列</button>';
+    document.body.appendChild(tableBar);
+
+    // 点工具条时选区可能已经丢了，必须记住最后一次所在的单元格
+    let lastTableCell = null;
+
+    function currentTableCell() {
+      const sel = window.getSelection();
+      if (!sel.rangeCount) return null;
+      let n = sel.getRangeAt(0).startContainer;
+      if (n.nodeType === 3) n = n.parentNode;
+      while (n && n !== root) {
+        if (n.tagName === 'TD' || n.tagName === 'TH') return n;
+        n = n.parentNode;
+      }
+      return null;
+    }
+    function rememberTableCell() {
+      const cell = currentTableCell();
+      if (cell && root.contains(cell)) lastTableCell = cell;
+      return cell || (lastTableCell && root.contains(lastTableCell) ? lastTableCell : null);
+    }
+    function maxColCount(table) {
+      let m = 0;
+      table.querySelectorAll('tr').forEach((r) => { if (r.children.length > m) m = r.children.length; });
+      return m;
+    }
+    function focusCell(cell) {
+      if (!cell || !root.contains(cell)) return;
+      lastTableCell = cell;
+      placeCaret(cell, true);
+      showTableBar();
+    }
+
+    tableBar.addEventListener('mousedown', (e) => {
+      // 阻止编辑器失焦，并在按下时锁定单元格
+      e.preventDefault();
+      rememberTableCell();
+    });
+    tableBar.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-act]');
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const cell = rememberTableCell();
+      if (!cell || !root.contains(cell)) return;
+      const table = cell.closest('table');
+      if (!table) return;
+      const row = cell.parentNode;
+      if (!row || row.tagName !== 'TR') return;
+      let colIndex = [...row.children].indexOf(cell);
+      if (colIndex < 0) colIndex = 0;
+
+      switch (btn.dataset.act) {
+        case 'addRowBelow': {
+          const cellCount = Math.max(row.children.length, maxColCount(table), 1);
+          const newRow = el('tr');
+          const inHead = row.parentNode && row.parentNode.tagName === 'THEAD';
+          for (let i = 0; i < cellCount; i++) newRow.appendChild(el('td', '', '　'));
+          if (inHead) {
+            let body = table.querySelector('tbody');
+            if (!body) { body = el('tbody'); table.appendChild(body); }
+            body.insertBefore(newRow, body.firstChild);
+          } else if (row.nextSibling) {
+            row.parentNode.insertBefore(newRow, row.nextSibling);
+          } else {
+            row.parentNode.appendChild(newRow);
+          }
+          focusCell(newRow.firstElementChild);
+          break;
+        }
+        case 'addColRight': {
+          [...table.querySelectorAll('tr')].forEach((r) => {
+            while (r.children.length <= colIndex) {
+              const padTag = (r.children[0] && r.children[0].tagName === 'TH') ? 'th' : 'td';
+              r.appendChild(el(padTag, '', padTag === 'th' ? '标题' : '　'));
+            }
+            const ref = r.children[colIndex];
+            const tag = ref.tagName === 'TH' ? 'th' : 'td';
+            r.insertBefore(el(tag, '', tag === 'th' ? '标题' : '　'), ref.nextSibling);
+          });
+          focusCell(row.children[colIndex + 1] || cell);
+          break;
+        }
+        case 'delRow': {
+          const allRows = [...table.querySelectorAll('tr')];
+          if (allRows.length <= 1) break; // 至少留一行
+          const inHead = row.parentNode && row.parentNode.tagName === 'THEAD';
+          const bodyRows = [...table.querySelectorAll('tbody tr')];
+          // 光标在表头时：删最后一条数据行（表头本身不删，避免表格塌掉）
+          let victim = row;
+          if (inHead) {
+            if (!bodyRows.length) break;
+            victim = bodyRows[bodyRows.length - 1];
+          }
+          const nextFocusRow = (victim.nextElementSibling && victim.nextElementSibling.tagName === 'TR' ? victim.nextElementSibling : null)
+            || (victim.previousElementSibling && victim.previousElementSibling.tagName === 'TR' ? victim.previousElementSibling : null)
+            || table.querySelector('tr');
+          let nextFocus = null;
+          if (nextFocusRow && nextFocusRow !== victim) {
+            nextFocus = nextFocusRow.children[Math.min(colIndex, nextFocusRow.children.length - 1)] || nextFocusRow.firstElementChild;
+          }
+          victim.remove();
+          table.querySelectorAll('tbody').forEach((b) => { if (!b.querySelector('tr')) b.remove(); });
+          focusCell(nextFocus || table.querySelector('th,td'));
+          break;
+        }
+        case 'delCol': {
+          const rows = [...table.querySelectorAll('tr')];
+          if (!rows.length || maxColCount(table) <= 1) break; // 至少留一列
+          rows.forEach((r) => {
+            if (r.children[colIndex]) r.children[colIndex].remove();
+          });
+          // row 可能已被改列数，重新取当前行引用
+          const liveRow = (lastTableCell && lastTableCell.parentNode) || row;
+          const safeIdx = Math.min(colIndex, Math.max(0, liveRow.children.length - 1));
+          focusCell(liveRow.children[safeIdx] || table.querySelector('th,td'));
+          break;
+        }
+      }
+      snapshot();
+      changed();
+      showTableBar();
+    });
+
+    function showTableBar() {
+      const cell = rememberTableCell();
+      if (!cell) { tableBar.hidden = true; return; }
+      const table = cell.closest('table');
+      if (!table || !root.contains(table)) { tableBar.hidden = true; return; }
+      tableBar.hidden = false;
+      const rect = table.getBoundingClientRect();
+      const top = rect.top - 38;
+      tableBar.style.top = (top < 6 ? rect.top + 6 : top) + 'px';
+      tableBar.style.left = Math.max(6, rect.left) + 'px';
+    }
+    root.addEventListener('mouseup', showTableBar);
+    root.addEventListener('click', showTableBar);
+    document.addEventListener('selectionchange', () => {
+      if (!(root.contains(document.activeElement) || document.activeElement === root)) return;
+      const c = currentTableCell();
+      if (c) { lastTableCell = c; showTableBar(); }
+    });
+    root.addEventListener('blur', () => {
+      setTimeout(() => {
+        if (!root.contains(document.activeElement) && !tableBar.matches(':hover')) {
+          tableBar.hidden = true;
+        }
+      }, 200);
+    });
+
+    /* ============================ 撤销 / 重做 ============================ */
+    let undoStack = [];
+    let redoStack = [];
+    let isRestoring = false;
+    let snapshotTimer = null;
+
+    function getTextOffset(node, offset) {
+      try {
+        const range = document.createRange();
+        range.setStart(root, 0);
+        range.setEnd(node, offset);
+        return range.toString().length;
+      } catch (e) { return -1; }
+    }
+    function findPositionAtOffset(offset) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+      let acc = 0;
+      while (walker.nextNode()) {
+        const t = walker.currentNode;
+        if (acc + t.length >= offset) return { node: t, offset: offset - acc };
+        acc += t.length;
+      }
+      return null;
+    }
+    function snapshot() {
+      if (isRestoring) return;
+      const sel = window.getSelection();
+      let caret = -1;
+      if (sel.rangeCount && root.contains(sel.anchorNode)) caret = getTextOffset(sel.anchorNode, sel.anchorOffset);
+      const html = root.innerHTML;
+      const last = undoStack[undoStack.length - 1];
+      if (last && last.html === html) return;
+      undoStack.push({ html, caret });
+      if (undoStack.length > 50) undoStack.shift();
+      redoStack = [];
+    }
+    function restoreState(state) {
+      isRestoring = true;
+      root.innerHTML = state.html;
+      root.querySelectorAll('figcaption').forEach((n) => n.setAttribute('data-placeholder', '加一句图片说明（可留空）'));
+      root.querySelectorAll('.todo input').forEach((n) => { n.removeAttribute('disabled'); n.setAttribute('contenteditable', 'false'); });
+      root.querySelectorAll('img').forEach((n) => n.setAttribute('contenteditable', 'false'));
+      root.querySelectorAll('.callout-emoji').forEach((n) => n.setAttribute('contenteditable', 'false'));
+      root.querySelectorAll('.mention, a.bookmark').forEach((n) => n.setAttribute('contenteditable', 'false'));
+      root.querySelectorAll('figure').forEach((f) => {
+        f.querySelectorAll('.image-size-btn').forEach((n) => n.remove());
+        const g = document.createElement('button');
+        g.className = 'image-size-btn';
+        g.setAttribute('contenteditable', 'false');
+        g.title = '设置图片尺寸';
+        g.textContent = '⚙️';
+        f.appendChild(g);
+      });
+      root.querySelectorAll('pre').forEach((pre) => { addLangBar(pre); });
+      root.querySelectorAll('details').forEach((n) => n.setAttribute('open', ''));
+      ensureTrailingParagraph();
+      paintPlaceholders();
+      if (state.caret >= 0) {
+        const pos = findPositionAtOffset(state.caret);
+        if (pos) {
+          try {
+            const range = document.createRange();
+            range.setStart(pos.node, pos.offset);
+            range.collapse(true);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+          } catch (e) { /* 忽略 */ }
+        }
+      }
+      isRestoring = false;
+      changed();
+    }
+    function doUndo() {
+      // 栈顶常常就是「当前状态」（snapshot 在改完后入栈），先丢掉与当前相同的条目
+      const curHtml = root.innerHTML;
+      while (undoStack.length && undoStack[undoStack.length - 1].html === curHtml) undoStack.pop();
+      if (!undoStack.length) return;
+      const sel = window.getSelection();
+      let caret = -1;
+      if (sel.rangeCount && root.contains(sel.anchorNode)) caret = getTextOffset(sel.anchorNode, sel.anchorOffset);
+      redoStack.push({ html: curHtml, caret });
+      restoreState(undoStack.pop());
+    }
+    function doRedo() {
+      if (!redoStack.length) return;
+      const sel = window.getSelection();
+      let caret = -1;
+      if (sel.rangeCount && root.contains(sel.anchorNode)) caret = getTextOffset(sel.anchorNode, sel.anchorOffset);
+      const curHtml = root.innerHTML;
+      // 避免把与当前相同的状态再推进 undo
+      if (!undoStack.length || undoStack[undoStack.length - 1].html !== curHtml) {
+        undoStack.push({ html: curHtml, caret });
+      }
+      restoreState(redoStack.pop());
+    }
+    function clearHistory() { undoStack = []; redoStack = []; }
+
+    /* ============================ 块拖拽排序 ============================ */
+    const dragHandle = el('div', 'tw-drag-handle');
+    dragHandle.innerHTML = '⠿';
+    dragHandle.title = '拖拽调整顺序';
+    document.body.appendChild(dragHandle);
+    dragHandle.style.display = 'none';
+
+    const dropIndicator = el('div', 'tw-drop-indicator');
+    document.body.appendChild(dropIndicator);
+    dropIndicator.style.display = 'none';
+
+    let hoveredBlock = null;
+    let draggedBlock = null;
+    let hideHandleTimer = null;
+
+    function placeHandle(block) {
+      if (!block) return;
+      const r = block.getBoundingClientRect();
+      // 把手在块左侧；靠近视口左缘时翻到块内，避免点不到
+      let left = r.left - 28;
+      if (left < 6) left = r.left + 4;
+      dragHandle.style.display = 'flex';
+      dragHandle.style.top = Math.max(6, r.top + r.height / 2 - 11) + 'px';
+      dragHandle.style.left = left + 'px';
+    }
+    function hideHandleSoon() {
+      clearTimeout(hideHandleTimer);
+      // 延迟隐藏：把手在 root 外面，鼠标移过去会触发 root mouseleave，
+      // 若不延迟，把手会在点到之前被清掉
+      hideHandleTimer = setTimeout(() => {
+        if (draggedBlock) return;
+        if (dragHandle.matches(':hover')) return;
+        dragHandle.style.display = 'none';
+        hoveredBlock = null;
+      }, 180);
+    }
+    function cancelHideHandle() { clearTimeout(hideHandleTimer); }
+
+    function blockAtPoint(x, y) {
+      const blocks = [...root.children];
+      for (let i = blocks.length - 1; i >= 0; i--) {
+        const r = blocks[i].getBoundingClientRect();
+        // 左侧多给 36px 命中区，方便移向把手
+        if (y >= r.top && y <= r.bottom && x >= r.left - 36 && x <= r.right + 20) return blocks[i];
+      }
+      return null;
+    }
+    root.addEventListener('mousemove', (e) => {
+      if (draggedBlock) return;
+      cancelHideHandle();
+      const block = blockAtPoint(e.clientX, e.clientY);
+      if (block) {
+        if (block !== hoveredBlock) hoveredBlock = block;
+        placeHandle(block);
+      } else if (hoveredBlock) {
+        hideHandleSoon();
+      }
+    });
+    root.addEventListener('mouseleave', () => {
+      if (!draggedBlock) hideHandleSoon();
+    });
+    // 滚动时把手跟着当前块走，避免「漂」在旧位置
+    window.addEventListener('scroll', () => {
+      if (draggedBlock || !hoveredBlock) return;
+      if (dragHandle.style.display !== 'none') placeHandle(hoveredBlock);
+    }, true);
+    dragHandle.addEventListener('mouseenter', cancelHideHandle);
+    dragHandle.addEventListener('mouseleave', () => {
+      if (!draggedBlock) hideHandleSoon();
+    });
+    dragHandle.addEventListener('mousedown', (e) => {
+      if (!hoveredBlock) return;
+      e.preventDefault();
+      e.stopPropagation();
+      cancelHideHandle();
+      draggedBlock = hoveredBlock;
+      draggedBlock.classList.add('tw-dragging');
+      dragHandle.style.display = 'none';
+      dropIndicator._target = null;
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (!draggedBlock) return;
+      const blocks = [...root.children].filter((b) => b !== draggedBlock);
+      let target = null, before = false;
+      for (const block of blocks) {
+        const r = block.getBoundingClientRect();
+        const mid = r.top + r.height / 2;
+        if (e.clientY < mid) { target = block; before = true; break; }
+        target = block;
+        before = false;
+      }
+      if (target) {
+        const r = target.getBoundingClientRect();
+        dropIndicator.style.display = 'block';
+        dropIndicator.style.top = (before ? r.top - 1 : r.bottom - 1) + 'px';
+        dropIndicator.style.left = r.left + 'px';
+        dropIndicator.style.width = r.width + 'px';
+        dropIndicator._target = target;
+        dropIndicator._before = before;
+      } else {
+        dropIndicator.style.display = 'none';
+        dropIndicator._target = null;
+      }
+    });
+    document.addEventListener('mouseup', () => {
+      if (!draggedBlock) return;
+      draggedBlock.classList.remove('tw-dragging');
+      if (dropIndicator._target && dropIndicator._target !== draggedBlock) {
+        const target = dropIndicator._target;
+        const before = dropIndicator._before;
+        if (before) root.insertBefore(draggedBlock, target);
+        else {
+          if (target.nextSibling) root.insertBefore(draggedBlock, target.nextSibling);
+          else root.appendChild(draggedBlock);
+        }
+        snapshot();
+        changed();
+      }
+      dropIndicator.style.display = 'none';
+      dropIndicator._target = null;
+      draggedBlock = null;
+      hoveredBlock = null;
     });
 
     /* ============================ 选中格式工具条 ============================ */
@@ -1142,6 +1765,38 @@ window.TWEditor = (function () {
       if (meta && e.shiftKey && e.key.toLowerCase() === 'h') { e.preventDefault(); runCommand('mark'); return; }
       if (meta && e.key >= '1' && e.key <= '3') { e.preventDefault(); applyBlock('h' + e.key); return; }
       if (meta && e.key === '0') { e.preventDefault(); applyBlock('p'); return; }
+      /* 撤销 / 重做 */
+      if (meta && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); doUndo(); return; }
+      if (meta && ((e.key.toLowerCase() === 'z' && e.shiftKey) || e.key.toLowerCase() === 'y')) { e.preventDefault(); doRedo(); return; }
+
+      /* 表格里 Tab 切换单元格（跨 thead/tbody，末尾自动加行） */
+      const cell = currentTableCell();
+      if (cell && e.key === 'Tab') {
+        e.preventDefault();
+        const tbl = cell.closest('table');
+        const rows = tbl ? [...tbl.querySelectorAll('tr')] : [];
+        const row = cell.parentNode;
+        const rowIndex = rows.indexOf(row);
+        const colIndex = [...row.children].indexOf(cell);
+        if (e.shiftKey) {
+          if (colIndex > 0) placeCaret(row.children[colIndex - 1], true);
+          else if (rowIndex > 0) placeCaret(rows[rowIndex - 1].lastElementChild, true);
+        } else {
+          if (colIndex < row.children.length - 1) placeCaret(row.children[colIndex + 1], true);
+          else if (rowIndex < rows.length - 1) placeCaret(rows[rowIndex + 1].firstElementChild, true);
+          else if (tbl) {
+            const cols = row.children.length;
+            const newRow = el('tr');
+            for (let i = 0; i < cols; i++) newRow.appendChild(el('td', '', '　'));
+            const body = tbl.querySelector('tbody') || tbl;
+            body.appendChild(newRow);
+            placeCaret(newRow.firstElementChild, true);
+            changed();
+          }
+        }
+        showTableBar();
+        return;
+      }
 
       /* 代码块里回车不跳出，Tab 缩进 */
       const pre = closestTag('PRE');
@@ -1254,24 +1909,36 @@ window.TWEditor = (function () {
     }
 
     /* ------------------------ 输入监听：/ 菜单 + Markdown ------------------------ */
-    root.addEventListener('input', () => {
-      const block = currentBlock();
-
-      /* 斜杠菜单开关 */
-      if (block) {
-        const text = block.textContent;
-        const slashAt = text.lastIndexOf('/');
-        if (!menuOpen && slashAt !== -1 && slashAt === text.length - 1 && block.tagName !== 'PRE') {
-          openMenu();
-        } else if (menuOpen) {
-          if (slashAt === -1) closeMenu();
-          else { renderMenu(text.slice(slashAt + 1)); positionMenu(); }
+    function updateSlashMenuFromCaret() {
+      try {
+        const anchor = slashMenuAnchor();
+        if (anchor) {
+          if (!menuOpen) openMenu(anchor);
+          else {
+            if (!slashAnchor || !root.contains(slashAnchor)) slashAnchor = anchor;
+            const before = textBeforeCaretIn(slashAnchor || anchor);
+            const at = before.lastIndexOf('/');
+            renderMenu(at === -1 ? '' : before.slice(at + 1));
+            positionMenu();
+          }
+          return true;
         }
+        if (menuOpen) closeMenu();
+        return false;
+      } catch (err) {
+        console.warn('[slash menu]', err);
+        return false;
       }
+    }
 
-      /* Markdown 简写 */
-      if (!menuOpen && block && block.tagName === 'P') {
-        const t = block.textContent;
+    root.addEventListener('input', () => {
+      updateSlashMenuFromCaret();
+
+      /* Markdown 简写（仅普通段落） */
+      const top = currentBlock();
+      const textBlock = caretTextBlock();
+      if (!menuOpen && top && top.tagName === 'P' && textBlock === top) {
+        const t = top.textContent;
         const rules = [
           [/^#\s/, 'h1'], [/^##\s/, 'h2'], [/^###\s/, 'h3'],
           [/^[-*+]\s/, 'ul'], [/^1[.、]\s/, 'ol'],
@@ -1280,13 +1947,27 @@ window.TWEditor = (function () {
         ];
         for (const [re, key] of rules) {
           if (re.test(t)) {
-            block.textContent = t.replace(re, '');
+            top.textContent = t.replace(re, '');
             applyBlock(key, key !== 'pre' && key !== 'hr');
             return;
           }
         }
       }
       changed();
+    });
+
+    // keydown/keyup 兜底：有些浏览器对 contenteditable 的 input 时机很怪
+    root.addEventListener('keydown', (e) => {
+      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !menuOpen) {
+        // 等浏览器把 / 写入 DOM 后再检测
+        setTimeout(updateSlashMenuFromCaret, 0);
+      }
+    });
+    root.addEventListener('keyup', (e) => {
+      if (e.key === '/' || e.key === 'Process' || e.key === 'Unidentified' || menuOpen || e.key === 'Backspace') {
+        updateSlashMenuFromCaret();
+      }
+      showTableBar();
     });
 
     /* -------------------------- 标注框换图标 & 待办勾选 & 图片齿轮 -------------------------- */
@@ -1301,9 +1982,10 @@ window.TWEditor = (function () {
       }
       const emoji = e.target.closest('.callout-emoji');
       if (emoji) {
-        const i = CALLOUT_EMOJIS.indexOf(emoji.textContent.trim());
-        emoji.textContent = CALLOUT_EMOJIS[(i + 1) % CALLOUT_EMOJIS.length];
-        changed();
+        e.preventDefault();
+        e.stopPropagation();
+        calloutEmojiTarget = emoji;
+        openCalloutIconPicker(emoji);
         return;
       }
       const cb = e.target.closest('.todo input');
@@ -1323,6 +2005,8 @@ window.TWEditor = (function () {
       clearTimeout(changeTimer);
       changeTimer = setTimeout(() => onChange(getHTML()), 200);
       paintPlaceholders();
+      clearTimeout(snapshotTimer);
+      snapshotTimer = setTimeout(snapshot, 600);
     }
 
     function paintPlaceholders() {
@@ -1340,6 +2024,8 @@ window.TWEditor = (function () {
       box.querySelectorAll('[contenteditable]').forEach((n) => n.removeAttribute('contenteditable'));
       // 齿轮按钮只是编辑器用的 UI，绝不能存进正文、带到阅读页
       box.querySelectorAll('.image-size-btn').forEach((n) => n.remove());
+      // 代码块的语言选择条也是编辑器 UI，不存进正文
+      box.querySelectorAll('.pre-lang-bar').forEach((n) => n.remove());
       box.querySelectorAll('figcaption').forEach((n) => {
         n.removeAttribute('data-placeholder');
         if (!n.textContent.trim()) n.remove();
@@ -1379,9 +2065,13 @@ window.TWEditor = (function () {
         g.textContent = '⚙️';
         f.appendChild(g);
       });
+      // 给代码块补上语言选择条
+      root.querySelectorAll('pre').forEach((pre) => { addLangBar(pre); });
       root.querySelectorAll('details').forEach((n) => n.setAttribute('open', ''));   // 编辑时全展开，免得内容藏着改不到
       ensureTrailingParagraph();
       paintPlaceholders();
+      clearHistory();
+      snapshot();
     }
 
     paintPlaceholders();
@@ -1392,6 +2082,8 @@ window.TWEditor = (function () {
       insertImageFile,
       applyBlock,
       getText: () => root.textContent || '',
+      undo: doUndo,
+      redo: doRedo,
     };
   }
 

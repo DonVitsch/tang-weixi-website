@@ -9,12 +9,13 @@ window.__POST__ = {
     "技术"
   ],
   "date": "2026-07-27",
-  "updated": "2026-07-27",
+  "updated": "2026-08-28",
   "readingTime": 1,
   "rtManual": false,
   "words": 58,
   "pinned": false,
   "status": "published",
-  "hidden": false,
-  "externalUrl": ""
+  "hidden": true,
+  "externalUrl": "",
+  "wordGoal": 0
 };

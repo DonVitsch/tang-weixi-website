@@ -186,17 +186,31 @@
     });
   }
 
-  /* ------------------- 代码块右上角的「复制」按钮 ------------------- */
+  /* ------------------- 代码块：语言标签 + 右上角「复制」按钮 ------------------- */
   function initCodeCopy() {
     document.querySelectorAll('.prose pre').forEach((pre) => {
+      // 语言标签（来自编辑器 data-lang）
+      const lang = (pre.getAttribute('data-lang') || '').trim();
+      if (lang && !pre.querySelector('.code-lang')) {
+        const tag = document.createElement('span');
+        tag.className = 'code-lang';
+        tag.textContent = lang;
+        tag.setAttribute('aria-hidden', 'true');
+        pre.appendChild(tag);
+      }
+
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'code-copy';
       btn.textContent = TW.t('copy_code');
       btn.addEventListener('click', () => {
         const code = pre.querySelector('code') || pre;
+        // 复制时跳过语言标签节点
+        const text = code.tagName === 'CODE' ? code.textContent : [...pre.childNodes]
+          .filter((n) => n.nodeType === 3 || (n.nodeType === 1 && !n.classList.contains('code-copy') && !n.classList.contains('code-lang')))
+          .map((n) => n.textContent).join('');
         const write = navigator.clipboard
-          ? navigator.clipboard.writeText(code.textContent)
+          ? navigator.clipboard.writeText(code.tagName === 'CODE' ? code.textContent : text)
           : Promise.reject();
         write.then(() => {
           btn.textContent = TW.t('copied');
@@ -250,6 +264,8 @@
   /* --------------------- 图片灯箱：从原图位置弹出，可随时点回去 --------------------- */
   function initLightbox() {
     document.querySelectorAll('.prose img').forEach((img) => {
+      // 链接卡片缩略图不进灯箱，点卡片本身跳转即可
+      if (img.closest('a.bookmark') || img.classList.contains('bm-img')) return;
       img.addEventListener('click', () => openLightbox(img));
     });
   }

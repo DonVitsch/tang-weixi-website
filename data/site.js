@@ -1,5 +1,5 @@
 /* 自动生成，请勿手改 —— 改内容请打开后台 */
-window.__BUST = "571fec7976";
+window.__BUST = "3be21ba0ba";
 window.SITE = {
   "name": {
     "zh": "DonVitsch",
