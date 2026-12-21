@@ -5,15 +5,23 @@
   <link>https://donvitsch.blog</link>
   <description>随笔，拾人牙慧罢了</description>
   <language>zh-cn</language>
-  <lastBuildDate>Fri, 28 Aug 2026 00:00:00 GMT</lastBuildDate>
+  <lastBuildDate>Mon, 21 Dec 2026 00:00:00 GMT</lastBuildDate>
   <atom:link href="https://donvitsch.blog/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
     <title>我出生了</title>
     <link>https://donvitsch.blog/article.html?id=p20260727-0jeca</link>
     <guid isPermaLink="false">p20260727-0jeca</guid>
     <pubDate>Sun, 26 Jul 2026 00:00:00 GMT</pubDate>
-    <description><![CDATA[Claude 德国支付漏洞事件]]></description>
+    <description><![CDATA[Claude 德国支付BUG事件]]></description>
     <content:encoded><![CDATA[<b>中午到晚上头12点，Claude 出现支付漏洞，可以绕过支付获取 max 20x 订阅。</b><div><span style="font-size: 1.0625rem; letter-spacing: 0px;">有人做了支付油猴脚本，群主发了100个账号出来。</span></div><div>本网站是我用很多账号接力做成的，</div><div>主要模型是： Opus5 &amp; Fable 5</div><div>时间第二天上午10:00，还有人的账号可以使用。</div><figure><img src="https://donvitsch.blog/uploads/20260728-image-1eeglj.png" alt="" style="max-width: 200%; height: auto;" data-original-width="200%"></figure>]]></content:encoded>
+  </item>
+  <item>
+    <title>仓鼠党</title>
+    <link>https://donvitsch.blog/article.html?id=p20261221-xp9rm</link>
+    <guid isPermaLink="false">p20261221-xp9rm</guid>
+    <pubDate>Mon, 21 Dec 2026 00:00:00 GMT</pubDate>
+    <description><![CDATA[https://github.com/ID-VerNe/skill-forge/tree/master/ glue-engineer 来，站在巨人的肩膀上开始，绝对不重复造轮子ht…]]></description>
+    <content:encoded><![CDATA[<p>https://github.com/ID-VerNe/skill-forge/tree/master/ glue-engineer  来，站在巨人的肩膀上开始，绝对不重复造轮子<br></p><p>https://www.xiaohongshu.com/discovery/item/6aeaca70000000000e02575d?app_platform=ios&amp;app_version=9.45.2&amp;share_from_user_hidden=true&amp;xsec_source=app_share&amp;type=normal&amp;xsec_token=CB89bbwmS72_RiDfcWa-B36nTW-nqGXZVAT-g0pn8EGls=&amp;author_share=1&amp;xhsshare=WeixinSession&amp;shareRedId=N0o1M0hHND42NzUyOTgwNjc1OTo0ST9C&amp;apptime=1793793038&amp;share_id=e7c75d71444547a194113997f4105179&amp;track_code=2LuVUERIlWU<br><br></p><p>https://www.xiaohongshu.com/explore/6ae7dc5e000000002501a760?xsec_token=CBPtMs9gqKmOp6U1PFvsF4EuyeXxDsYoAF-UgYugQRmIE=&amp;xsec_source=app_share<br><br></p><p>https://www.xiaohongshu.com/explore/6ae1340f0000000034025bfa?xsec_token=CBiCyFZreFW41O0cwiipxj5a7SRucNsfZOJZs9QImn0Zg=&amp;xsec_source=app_share<br><br><br>Status Trio</p>]]></content:encoded>
   </item>
   <item>
     <title>Clash Remote：从懒得开后台，到一个专用按钮</title>

@@ -3,17 +3,35 @@ window.ARTICLES = [
   {
     "id": "p20260727-0jeca",
     "title": "我出生了",
-    "summary": "Claude 德国支付漏洞事件",
+    "summary": "Claude 德国支付BUG事件",
     "cover": "uploads/cover-born.jpg",
     "tags": [
       "技术"
     ],
     "date": "2026-07-26",
-    "updated": "2026-07-28",
+    "updated": "2026-12-21",
     "readingTime": 1,
     "rtManual": false,
     "words": 89,
     "pinned": true,
+    "status": "published",
+    "hidden": false,
+    "externalUrl": "",
+    "wordGoal": 0
+  },
+  {
+    "id": "p20261221-xp9rm",
+    "title": "仓鼠党",
+    "summary": "https://github.com/ID-VerNe/skill-forge/tree/master/ glue-engineer 来，站在巨人的肩膀上开始，绝对不重复造轮子ht…",
+    "cover": "",
+    "tags": [],
+    "date": "2026-12-21",
+    "updated": "2026-12-21",
+    "readingTime": 1,
+    "rtManual": false,
+    "words": 97,
+    "wordGoal": 0,
+    "pinned": false,
     "status": "published",
     "hidden": false,
     "externalUrl": ""
