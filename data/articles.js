@@ -37,6 +37,120 @@ window.ARTICLES = [
     "externalUrl": ""
   },
   {
+    "id": "p20261229-eefc04",
+    "title": "给我的毕设多喂了 258 张蛇的照片",
+    "summary": "少认对了两张。",
+    "cover": "",
+    "tags": [
+      "技术"
+    ],
+    "date": "2026-12-09",
+    "updated": "2026-12-09",
+    "readingTime": 1,
+    "rtManual": false,
+    "words": 306,
+    "wordGoal": 0,
+    "pinned": false,
+    "status": "published",
+    "hidden": false,
+    "externalUrl": ""
+  },
+  {
+    "id": "p20261229-917449",
+    "title": "Moonfin 里那个 HDR",
+    "summary": "我想在播放器里加个小东西，显示一下现在到底有没有开 HDR。",
+    "cover": "",
+    "tags": [
+      "技术"
+    ],
+    "date": "2026-11-16",
+    "updated": "2026-11-16",
+    "readingTime": 1,
+    "rtManual": false,
+    "words": 270,
+    "wordGoal": 0,
+    "pinned": false,
+    "status": "published",
+    "hidden": false,
+    "externalUrl": ""
+  },
+  {
+    "id": "p20261229-cb839f",
+    "title": "我想看双峰，还想看弹幕",
+    "summary": "有时候看剧想开弹幕，尤其是看到一个地方完全没看懂的时候。",
+    "cover": "",
+    "tags": [
+      "技术"
+    ],
+    "date": "2026-10-26",
+    "updated": "2026-10-26",
+    "readingTime": 1,
+    "rtManual": false,
+    "words": 244,
+    "wordGoal": 0,
+    "pinned": false,
+    "status": "published",
+    "hidden": false,
+    "externalUrl": ""
+  },
+  {
+    "id": "p20261229-18e595",
+    "title": "原来 PGS 字幕是一张张图",
+    "summary": "我一直以为播放器把字幕放大，就是把字号调大一点。",
+    "cover": "",
+    "tags": [
+      "技术"
+    ],
+    "date": "2026-10-12",
+    "updated": "2026-10-12",
+    "readingTime": 1,
+    "rtManual": false,
+    "words": 223,
+    "wordGoal": 0,
+    "pinned": false,
+    "status": "published",
+    "hidden": false,
+    "externalUrl": ""
+  },
+  {
+    "id": "p20261229-23365c",
+    "title": "菠萝就是凤梨啊",
+    "summary": "我很早就在 Wiki 上看到过，菠萝和凤梨是同一种水果。",
+    "cover": "",
+    "tags": [
+      "随笔"
+    ],
+    "date": "2026-09-21",
+    "updated": "2026-09-21",
+    "readingTime": 1,
+    "rtManual": false,
+    "words": 95,
+    "wordGoal": 0,
+    "pinned": false,
+    "status": "published",
+    "hidden": false,
+    "externalUrl": ""
+  },
+  {
+    "id": "p20261229-d13029",
+    "title": "狗为什么会 awoo",
+    "summary": "我有一个问题。",
+    "cover": "",
+    "tags": [
+      "随笔"
+    ],
+    "date": "2026-09-03",
+    "updated": "2026-09-03",
+    "readingTime": 1,
+    "rtManual": false,
+    "words": 95,
+    "wordGoal": 0,
+    "pinned": false,
+    "status": "published",
+    "hidden": false,
+    "externalUrl": ""
+  },
+  {
     "id": "p20260828-crmt1",
     "title": "Clash Remote：从懒得开后台，到一个专用按钮",
     "summary": "家里两台路由器，每天切节点、换订阅、开关 TUN。我用 vibe coding 做了个 macOS 小软件，把 OpenClash 和猫猫收进同一个遥控里。",

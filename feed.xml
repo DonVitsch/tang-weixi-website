@@ -24,6 +24,54 @@
     <content:encoded><![CDATA[<p>https://github.com/ID-VerNe/skill-forge/tree/master/ glue-engineer  来，站在巨人的肩膀上开始，绝对不重复造轮子<br></p><p>https://www.xiaohongshu.com/discovery/item/6aeaca70000000000e02575d?app_platform=ios&amp;app_version=9.45.2&amp;share_from_user_hidden=true&amp;xsec_source=app_share&amp;type=normal&amp;xsec_token=CB89bbwmS72_RiDfcWa-B36nTW-nqGXZVAT-g0pn8EGls=&amp;author_share=1&amp;xhsshare=WeixinSession&amp;shareRedId=N0o1M0hHND42NzUyOTgwNjc1OTo0ST9C&amp;apptime=1793793038&amp;share_id=e7c75d71444547a194113997f4105179&amp;track_code=2LuVUERIlWU<br><br></p><p>https://www.xiaohongshu.com/explore/6ae7dc5e000000002501a760?xsec_token=CBPtMs9gqKmOp6U1PFvsF4EuyeXxDsYoAF-UgYugQRmIE=&amp;xsec_source=app_share<br><br></p><p>https://www.xiaohongshu.com/explore/6ae1340f0000000034025bfa?xsec_token=CBiCyFZreFW41O0cwiipxj5a7SRucNsfZOJZs9QImn0Zg=&amp;xsec_source=app_share<br><br><br>Status Trio</p>]]></content:encoded>
   </item>
   <item>
+    <title>给我的毕设多喂了 258 张蛇的照片</title>
+    <link>https://donvitsch.blog/article.html?id=p20261229-eefc04</link>
+    <guid isPermaLink="false">p20261229-eefc04</guid>
+    <pubDate>Wed, 09 Dec 2026 00:00:00 GMT</pubDate>
+    <description><![CDATA[少认对了两张。]]></description>
+    <content:encoded><![CDATA[<p>少认对了两张。</p><p>我的毕设叫 SnakeID，给它一张照片，让它在八种蛇里选一种。</p><p>有一次我想，同一条蛇，别人拍了好几张，有正面有侧面，我只拿一张来训练是不是有点浪费。</p><p>于是又加了 258 张。眼镜王蛇 46 张，滑鼠蛇 60 张，王锦蛇 152 张。</p><p>这里还有个麻烦。假如我拿一条蛇的正脸给它学习，再拿这条蛇同一天、同一块石头上的侧脸考它，万一它认的是石头呢。</p><p>所以同一次观察拍的照片得分到一块儿去。新加的照片全放训练集，考试还是原来那 81 张。</p><p>拿之前的模型接着练了 20 轮。</p><p>原来答对 60 张，现在 58 张。</p><p>我还单独数了一下，把有毒的蛇认成无毒的蛇，原来有 1 张，这次有 6 张。</p><p>这版模型就留在电脑里了。</p><p>写这篇的时候我又看了一眼，光王锦蛇就加了 152 张。</p>]]></content:encoded>
+  </item>
+  <item>
+    <title>Moonfin 里那个 HDR</title>
+    <link>https://donvitsch.blog/article.html?id=p20261229-917449</link>
+    <guid isPermaLink="false">p20261229-917449</guid>
+    <pubDate>Mon, 16 Nov 2026 00:00:00 GMT</pubDate>
+    <description><![CDATA[我想在播放器里加个小东西，显示一下现在到底有没有开 HDR。]]></description>
+    <content:encoded><![CDATA[<p>我想在播放器里加个小东西，显示一下现在到底有没有开 HDR。</p><p>一开始觉得这能有多麻烦。读一下视频信息，写个 HDR 在那儿。</p><p>写完一想，我自己下的片子，我能不知道它是 HDR 吗。</p><p>我想知道的是现在屏幕上这个。</p><p>比如片源是 HDR，播放的时候做了色调映射，最后输出的是 SDR。这个时候播放器上要是还亮着个 HDR，我看着倒是挺开心的。</p><p>所以我改 Moonfin 的时候，把能检测到的输出状态也加进去了。能读到屏幕当前的状态，就按这个显示。至于杜比视界到底有没有按原来的格式一路送到屏幕上，光看这三个字母还看不出来。</p><p>顺便还改了返回键和播放控件自动隐藏。</p><p>本来是要看电影的。</p>]]></content:encoded>
+  </item>
+  <item>
+    <title>我想看双峰，还想看弹幕</title>
+    <link>https://donvitsch.blog/article.html?id=p20261229-cb839f</link>
+    <guid isPermaLink="false">p20261229-cb839f</guid>
+    <pubDate>Mon, 26 Oct 2026 00:00:00 GMT</pubDate>
+    <description><![CDATA[有时候看剧想开弹幕，尤其是看到一个地方完全没看懂的时候。]]></description>
+    <content:encoded><![CDATA[<p>有时候看剧想开弹幕，尤其是看到一个地方完全没看懂的时候。</p><p>很想知道大家是不是也没看懂。</p><p>问题是片子在我硬盘里，弹幕在 B 站。</p><p>之前为了看《双峰》折腾过这个事。后来干脆给 SenPlayer 做了个 Mac 小工具，叫森弹幕。</p><p>把 B 站链接贴进去，有好多 P 的话就选一下是哪一集。链接里已经带了 ?p= 的就省了这一步。选完它在本机开一个服务，SenPlayer 从这里取弹幕，视频照旧播我硬盘里那份。</p><p>我还给它加了个预览，最多显示五条。</p><p>本来是方便确认弹幕有没有拿到的。现在想想，这五条里面要是有一条把结局说了就很好笑。</p>]]></content:encoded>
+  </item>
+  <item>
+    <title>原来 PGS 字幕是一张张图</title>
+    <link>https://donvitsch.blog/article.html?id=p20261229-18e595</link>
+    <guid isPermaLink="false">p20261229-18e595</guid>
+    <pubDate>Mon, 12 Oct 2026 00:00:00 GMT</pubDate>
+    <description><![CDATA[我一直以为播放器把字幕放大，就是把字号调大一点。]]></description>
+    <content:encoded><![CDATA[<p>我一直以为播放器把字幕放大，就是把字号调大一点。</p><p>直到我发现 PGS 字幕不能无损放大。</p><p>它压根就不知道屏幕上写的是什么字。</p><p>比如屏幕上有个“好”，我要是用 SRT，播放器拿到的是“好”这个字。字号调大了，让它重新画一个大的“好”就行。</p><p>PGS 给它的是一张写着“好”的小图。</p><p>你要多大它都能给你拉多大。至于放大以后那个“女”字旁糊成什么样，就看原来那张图有多少像素了。</p><p>所以我要是想给它换个字体，还得先让 OCR 把这一集的字幕认一遍。</p><p>电影都看上 4K 了，字幕还得识图。</p>]]></content:encoded>
+  </item>
+  <item>
+    <title>菠萝就是凤梨啊</title>
+    <link>https://donvitsch.blog/article.html?id=p20261229-23365c</link>
+    <guid isPermaLink="false">p20261229-23365c</guid>
+    <pubDate>Mon, 21 Sep 2026 00:00:00 GMT</pubDate>
+    <description><![CDATA[我很早就在 Wiki 上看到过，菠萝和凤梨是同一种水果。]]></description>
+    <content:encoded><![CDATA[<p>我很早就在 Wiki 上看到过，菠萝和凤梨是同一种水果。</p><p>后来我老跟人拌嘴。</p><p>我说菠萝就是凤梨。</p><p>他们还不信我。</p><p>我决定把两个词条都贴在这里，以后再有人跟我争，我就把这篇发给他。</p><p><a href="https://zh.wikipedia.org/wiki/菠萝">菠萝</a>　<a href="https://zh.wikipedia.org/wiki/凤梨">凤梨</a></p><p>你们自己点。</p>]]></content:encoded>
+  </item>
+  <item>
+    <title>狗为什么会 awoo</title>
+    <link>https://donvitsch.blog/article.html?id=p20261229-d13029</link>
+    <guid isPermaLink="false">p20261229-d13029</guid>
+    <pubDate>Thu, 03 Sep 2026 00:00:00 GMT</pubDate>
+    <description><![CDATA[我有一个问题。]]></description>
+    <content:encoded><![CDATA[<p>我有一个问题。</p><p>你对着狗汪一声，狗可能看你一眼。</p><p>你要是对着它嗷呜呜呜呜呜，它有时候会把头仰起来，跟你一起嗷呜呜呜呜呜。</p><p>更奇怪的是救护车过去它也跟着叫。</p><p>所以在狗听来，我跟救护车说的是同一句话吗？</p>]]></content:encoded>
+  </item>
+  <item>
     <title>Clash Remote：从懒得开后台，到一个专用按钮</title>
     <link>https://donvitsch.blog/article.html?id=p20260828-crmt1</link>
     <guid isPermaLink="false">p20260828-crmt1</guid>
