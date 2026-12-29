@@ -3,7 +3,7 @@ window.__POST__ = {
   "id": "p20260726-guide",
   "title": "这个网站怎么用：写第一篇文章的完整指南",
   "summary": "从双击启动到发布上线，五分钟看完。顺便演示一下这个站支持的所有排版元素长什么样。",
-  "cover": "",
+  "cover": "uploads/cover-guide.jpg",
   "tags": [
     "教程",
     "工具"

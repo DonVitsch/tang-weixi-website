@@ -3,7 +3,7 @@ window.__POST__ = {
   "id": "p20260726-sample",
   "title": "示例：一篇随笔长什么样",
   "summary": "这是一篇占位用的示例文章，你可以直接在后台里把它改成自己的第一篇，或者删掉。",
-  "cover": "",
+  "cover": "uploads/cover-sample.jpg",
   "tags": [
     "随笔"
   ],

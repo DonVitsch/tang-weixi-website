@@ -23,7 +23,7 @@ window.ARTICLES = [
     "id": "p20261221-xp9rm",
     "title": "仓鼠党",
     "summary": "https://github.com/ID-VerNe/skill-forge/tree/master/ glue-engineer 来，站在巨人的肩膀上开始，绝对不重复造轮子ht…",
-    "cover": "",
+    "cover": "uploads/cover-hamster.jpg",
     "tags": [],
     "date": "2026-12-21",
     "updated": "2026-12-21",
@@ -40,7 +40,7 @@ window.ARTICLES = [
     "id": "p20261229-eefc04",
     "title": "给我的毕设多喂了 258 张蛇的照片",
     "summary": "少认对了两张。",
-    "cover": "",
+    "cover": "uploads/cover-snake.jpg",
     "tags": [
       "技术"
     ],
@@ -59,7 +59,7 @@ window.ARTICLES = [
     "id": "p20261229-917449",
     "title": "Moonfin 里那个 HDR",
     "summary": "我想在播放器里加个小东西，显示一下现在到底有没有开 HDR。",
-    "cover": "",
+    "cover": "uploads/cover-hdr.jpg",
     "tags": [
       "技术"
     ],
@@ -78,7 +78,7 @@ window.ARTICLES = [
     "id": "p20261229-cb839f",
     "title": "我想看双峰，还想看弹幕",
     "summary": "有时候看剧想开弹幕，尤其是看到一个地方完全没看懂的时候。",
-    "cover": "",
+    "cover": "uploads/cover-peaks.jpg",
     "tags": [
       "技术"
     ],
@@ -97,7 +97,7 @@ window.ARTICLES = [
     "id": "p20261229-18e595",
     "title": "原来 PGS 字幕是一张张图",
     "summary": "我一直以为播放器把字幕放大，就是把字号调大一点。",
-    "cover": "",
+    "cover": "uploads/cover-pgs.jpg",
     "tags": [
       "技术"
     ],
@@ -116,7 +116,7 @@ window.ARTICLES = [
     "id": "p20261229-23365c",
     "title": "菠萝就是凤梨啊",
     "summary": "我很早就在 Wiki 上看到过，菠萝和凤梨是同一种水果。",
-    "cover": "",
+    "cover": "uploads/cover-pineapple.jpg",
     "tags": [
       "随笔"
     ],
@@ -135,7 +135,7 @@ window.ARTICLES = [
     "id": "p20261229-d13029",
     "title": "狗为什么会 awoo",
     "summary": "我有一个问题。",
-    "cover": "",
+    "cover": "uploads/cover-awoo.jpg",
     "tags": [
       "随笔"
     ],
