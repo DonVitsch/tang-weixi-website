@@ -2202,6 +2202,7 @@ body:has(.jazz-player--float) .back-top {
 
 /* —— 1:1 专辑封面 —— */
 .jp-art {
+  cursor: pointer;
   position: relative;
   flex-shrink: 0;
   width: 140px;
@@ -2294,6 +2295,7 @@ body:has(.jazz-player--float) .back-top {
   text-overflow: ellipsis;
 }
 .jp-artist {
+  line-height: 1.3;
   font-size: 0.875rem;
   letter-spacing: -0.005em;
   color: var(--text-secondary);
@@ -2348,6 +2350,7 @@ body:has(.jazz-player--float) .back-top {
   transform: scale(1);
 }
 .jp-time-row {
+  line-height: 1.2;
   display: flex;
   justify-content: space-between;
   margin-top: 6px;
@@ -2358,14 +2361,16 @@ body:has(.jazz-player--float) .back-top {
 }
 
 /* —— 控制按钮：press 即反馈 —— */
+.jp-meta, .jp-scrub, .jp-controls { flex-shrink: 0; }
 .jp-controls {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: clamp(0px, 1vw, 8px);
   margin-top: 2px;
 }
 .jp-btn {
-  flex-shrink: 0;
+  flex-shrink: 1;
+  padding: 0;
   width: 38px;
   height: 38px;
   border: none;
@@ -2426,7 +2431,7 @@ body:has(.jazz-player--float) .back-top {
   .jp-art { width: 124px; }
   .jp-title { font-size: 1.0625rem; }
   .jp-play { width: 44px; height: 44px; }
-  .jp-body { gap: 6px; padding: 8px 0; }
+  .jp-body { gap: 4px; padding: 0; }
 }
 
 /* 较窄桌面：播放器落到简介下方、链接上方 */
@@ -2445,26 +2450,27 @@ body:has(.jazz-player--float) .back-top {
     min-height: 120px;
   }
   .jp-art { width: 120px; }
+  .jp-body { gap: 3px; padding: 0; }
+  .jp-play { width: 40px; height: 40px; }
 }
 
-/* 手机：横条布局，封面仍顶格 1:1 */
+/* 手机：封面居中，给控件留足高度 */
 @media (max-width: 768px) {
   .jazz-player {
     width: 100%;
     max-width: none;
-    height: 100px;
-    min-height: 100px;
+    height: 116px;
+    min-height: 116px;
     gap: 12px;
-    padding: 0 12px 0 0;
+    padding: 0;
     border-radius: 0;
   }
-  .jp-art { width: 100px; }
+  .jp-art { width: 100px; height: 100px; align-self: center; }
   .jp-title { font-size: 0.9375rem; }
   .jp-artist { font-size: 0.75rem; }
   .jp-body { gap: 4px; padding: 8px 0; }
-  .jp-play { width: 40px; height: 40px; }
-  .jp-btn { width: 32px; height: 32px; }
-  .jp-controls { gap: 4px; }
+  .jp-controls .jp-btn { width: 36px; height: 36px; }
+  .jp-controls { justify-content: space-between; gap: 0; }
 }
 
 /* —— 非首页：右下角浮层迷你播放器（跨页连续听）—— */
@@ -2497,8 +2503,7 @@ body:has(.jazz-player--float) .back-top {
 }
 .jazz-player--float .jp-title { font-size: 0.9375rem; }
 .jazz-player--float .jp-artist { font-size: 0.75rem; }
-.jazz-player--float .jp-play { width: 38px; height: 38px; }
-.jazz-player--float .jp-btn { width: 32px; height: 32px; }
+.jazz-player--float .jp-btn { width: 36px; height: 36px; }
 .jazz-player--float .jp-btn svg { width: 15px; height: 15px; }
 .jazz-player--float .jp-hint { font-size: 0.625rem; }
 
@@ -2517,7 +2522,10 @@ body:has(#writeFab) .jazz-player--float {
     min-height: 88px;
   }
   body:has(#writeFab) .jazz-player--float { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
-  .jazz-player--float .jp-art { width: 88px; height: 88px; align-self: center; }
+  .jazz-player--float .jp-art { width: 88px; height: 88px; }
+}
+@media (max-width: 360px) {
+  .jazz-player .jp-art { width: 76px; height: 76px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2530,3 +2538,65 @@ body:has(#writeFab) .jazz-player--float {
   }
   .jazz-player.is-playing .jp-art { transform: none; }
 }
+
+/* 播放列表与紧凑控件 */
+.jp-list, .jp-dialog button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.jp-list {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0;
+  min-width: 0;
+}
+.jp-list svg { flex: none; color: var(--text-secondary); }
+.jp-list:hover svg, .jp-dialog button:hover { color: var(--brand); }
+.jazz-player :focus-visible, .jp-dialog button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+.jp-dialog {
+  width: min(420px, 92vw);
+  margin: auto;
+  padding: 16px;
+  border: 1px solid var(--glass-edge);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+}
+.jp-dialog::backdrop { background: rgb(0 0 0 / 32%); }
+.jp-dialog header, .jp-dialog label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-left: 8px;
+}
+.jp-dialog header button { width: 36px; height: 36px; text-align: center; font-size: 24px; }
+.jp-dialog label { font-size: 13px; color: var(--text-secondary); padding: 12px 8px 16px; }
+.jp-dialog input { flex: 1; min-width: 0; accent-color: var(--brand); }
+.jp-dialog output { width: 5ch; text-align: right; }
+.jp-tracks { max-height: 54vh; overflow-y: auto; overscroll-behavior: contain; }
+.jp-tracks button {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  width: 100%;
+  padding: 10px;
+  gap: 2px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.jp-tracks button:focus-visible { outline-offset: -2px; }
+.jp-tracks span { grid-row: span 2; align-self: center; font-variant-numeric: tabular-nums; }
+.jp-tracks small { color: var(--text-secondary); }
+.jp-tracks button:hover { background: var(--accent-alpha); }
+.jp-tracks [aria-current=true] { background: var(--brand-soft); color: var(--brand); }

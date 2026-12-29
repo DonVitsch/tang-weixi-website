@@ -1,5 +1,8 @@
 {
   "dependencies": {
     "puppeteer-core": "^25.3.0"
+  },
+  "scripts": {
+    "test:player": "node tests/player.mjs"
   }
 }
